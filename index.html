@@ -352,26 +352,6 @@
       });
     });
 
-    function updateEmptyScenes() {
-      const chosen = speakerSelect.value;
-      document.querySelectorAll(".scene").forEach(sec => {
-        if (!chosen) {
-          sec.classList.remove("empty-for-actor");
-          return;
-        }
-        const hasMatch = sec.querySelector(".line.highlighted, .cue.highlighted");
-        sec.classList.toggle("empty-for-actor", !hasMatch);
-      });
-    }
-
-    document.getElementById("toggleMyLines").addEventListener("click", (e) => {
-      document.body.classList.toggle("my-lines-only");
-      e.target.classList.toggle("active");
-      updateEmptyScenes();
-    });
-
-    speakerSelect.addEventListener("change", updateEmptyScenes);
-
     document.getElementById("toggleMore").addEventListener("click", (e) => {
       document.getElementById("extraControls").classList.toggle("open");
       e.target.classList.toggle("active");
