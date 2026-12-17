@@ -11,7 +11,7 @@
       --border: #1c1c1e;
       --text: #e8eaed;
       --muted: #9aa0a6;
-      --dim: 0.35;
+      --dim: 0.25;
       --font-size: 17px;
     }
     body.light {
@@ -96,8 +96,11 @@
       transition: opacity 0.15s ease, background 0.15s ease;
     }
     .line.highlighted {
-      background: rgba(26, 115, 232, 0.14);
+      background: rgba(255, 255, 255, 0.06);
       border-left-color: #4da3ff;
+    }
+    body.light .line.highlighted {
+      background: rgba(26, 115, 232, 0.08);
     }
     .line.dimmed {
       opacity: var(--dim);
