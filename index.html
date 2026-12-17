@@ -124,6 +124,11 @@
     body.hide-cues .cue, body.hide-cues .inline-cue {
       display: none;
     }
+    body.my-lines-only .line.dimmed,
+    body.my-lines-only .cue.dimmed,
+    body.my-lines-only .scene.empty-for-actor {
+      display: none;
+    }
     .note {
       color: var(--muted);
       font-size: 0.85em;
@@ -142,6 +147,7 @@
         <select id="speakerSelect" aria-label="Highlight character">
           <option value="">All Characters</option>
         </select>
+        <button id="toggleMyLines" type="button">My Lines Only</button>
         <button id="toggleCues" type="button">Hide Cues</button>
         <button id="fontMinus" type="button">A-</button>
         <button id="fontPlus" type="button">A+</button>
@@ -215,20 +221,7 @@
         opt.value = sp;
         opt.textContent = "Highlight: " + sp;
         speakerSelect.appendChild(opt);
-        document.querySelectorAll(".cue").forEach(el => {
-        el.classList.remove("highlighted", "dimmed");
-        if (!chosen) return;
-        const txt = el.textContent;
-        const isCueMatch = txt.includes(chosen) ||
-          (chosen === "Dr" && txt.includes("Dr.")) ||
-          ((chosen === "မယား ၁" || chosen === "မယား ၂") && txt.includes("လင်ဒရူး"));
-        if (isCueMatch) {
-          el.classList.add("highlighted");
-        } else {
-          el.classList.add("dimmed");
-        }
       });
-    });
 
       DATA.scenes.forEach(scene => {
         const opt = document.createElement("option");
@@ -262,35 +255,9 @@
             div.innerHTML = `<span class="speaker" style="color:${item.color}">${item.speaker}:</span>` + formatInlineCues(item.text);
             sec.appendChild(div);
           }
-          document.querySelectorAll(".cue").forEach(el => {
-        el.classList.remove("highlighted", "dimmed");
-        if (!chosen) return;
-        const txt = el.textContent;
-        const isCueMatch = txt.includes(chosen) ||
-          (chosen === "Dr" && txt.includes("Dr.")) ||
-          ((chosen === "မယား ၁" || chosen === "မယား ၂") && txt.includes("လင်ဒရူး"));
-        if (isCueMatch) {
-          el.classList.add("highlighted");
-        } else {
-          el.classList.add("dimmed");
-        }
-      });
-    });
+        });
         root.appendChild(sec);
-        document.querySelectorAll(".cue").forEach(el => {
-        el.classList.remove("highlighted", "dimmed");
-        if (!chosen) return;
-        const txt = el.textContent;
-        const isCueMatch = txt.includes(chosen) ||
-          (chosen === "Dr" && txt.includes("Dr.")) ||
-          ((chosen === "မယား ၁" || chosen === "မယား ၂") && txt.includes("လင်ဒရူး"));
-        if (isCueMatch) {
-          el.classList.add("highlighted");
-        } else {
-          el.classList.add("dimmed");
-        }
       });
-    });
 
       if (prevScene) sceneSelect.value = prevScene;
       if (prevSpeaker) {
@@ -317,19 +284,6 @@
       if (sceneSelect.value) {
         document.getElementById(sceneSelect.value).scrollIntoView({ behavior: "smooth", block: "start" });
       }
-      document.querySelectorAll(".cue").forEach(el => {
-        el.classList.remove("highlighted", "dimmed");
-        if (!chosen) return;
-        const txt = el.textContent;
-        const isCueMatch = txt.includes(chosen) ||
-          (chosen === "Dr" && txt.includes("Dr.")) ||
-          ((chosen === "မယား ၁" || chosen === "မယား ၂") && txt.includes("လင်ဒရူး"));
-        if (isCueMatch) {
-          el.classList.add("highlighted");
-        } else {
-          el.classList.add("dimmed");
-        }
-      });
     });
 
     speakerSelect.addEventListener("change", () => {
@@ -346,20 +300,7 @@
         } else {
           el.classList.add("dimmed");
         }
-        document.querySelectorAll(".cue").forEach(el => {
-        el.classList.remove("highlighted", "dimmed");
-        if (!chosen) return;
-        const txt = el.textContent;
-        const isCueMatch = txt.includes(chosen) ||
-          (chosen === "Dr" && txt.includes("Dr.")) ||
-          ((chosen === "မယား ၁" || chosen === "မယား ၂") && txt.includes("လင်ဒရူး"));
-        if (isCueMatch) {
-          el.classList.add("highlighted");
-        } else {
-          el.classList.add("dimmed");
-        }
       });
-    });
       document.querySelectorAll(".cue").forEach(el => {
         el.classList.remove("highlighted", "dimmed");
         if (!chosen) return;
@@ -375,76 +316,44 @@
       });
     });
 
+    function updateEmptyScenes() {
+      const chosen = speakerSelect.value;
+      document.querySelectorAll(".scene").forEach(sec => {
+        if (!chosen) {
+          sec.classList.remove("empty-for-actor");
+          return;
+        }
+        const hasMatch = sec.querySelector(".line.highlighted, .cue.highlighted");
+        sec.classList.toggle("empty-for-actor", !hasMatch);
+      });
+    }
+
+    document.getElementById("toggleMyLines").addEventListener("click", (e) => {
+      document.body.classList.toggle("my-lines-only");
+      e.target.classList.toggle("active");
+      updateEmptyScenes();
+    });
+
+    speakerSelect.addEventListener("change", updateEmptyScenes);
+
     document.getElementById("toggleCues").addEventListener("click", (e) => {
       document.body.classList.toggle("hide-cues");
       e.target.classList.toggle("active");
-      document.querySelectorAll(".cue").forEach(el => {
-        el.classList.remove("highlighted", "dimmed");
-        if (!chosen) return;
-        const txt = el.textContent;
-        const isCueMatch = txt.includes(chosen) ||
-          (chosen === "Dr" && txt.includes("Dr.")) ||
-          ((chosen === "မယား ၁" || chosen === "မယား ၂") && txt.includes("လင်ဒရူး"));
-        if (isCueMatch) {
-          el.classList.add("highlighted");
-        } else {
-          el.classList.add("dimmed");
-        }
-      });
     });
 
     let fontSize = 17;
     document.getElementById("fontPlus").addEventListener("click", () => {
       fontSize = Math.min(26, fontSize + 2);
       document.documentElement.style.setProperty("--font-size", fontSize + "px");
-      document.querySelectorAll(".cue").forEach(el => {
-        el.classList.remove("highlighted", "dimmed");
-        if (!chosen) return;
-        const txt = el.textContent;
-        const isCueMatch = txt.includes(chosen) ||
-          (chosen === "Dr" && txt.includes("Dr.")) ||
-          ((chosen === "မယား ၁" || chosen === "မယား ၂") && txt.includes("လင်ဒရူး"));
-        if (isCueMatch) {
-          el.classList.add("highlighted");
-        } else {
-          el.classList.add("dimmed");
-        }
-      });
     });
     document.getElementById("fontMinus").addEventListener("click", () => {
       fontSize = Math.max(13, fontSize - 2);
       document.documentElement.style.setProperty("--font-size", fontSize + "px");
-      document.querySelectorAll(".cue").forEach(el => {
-        el.classList.remove("highlighted", "dimmed");
-        if (!chosen) return;
-        const txt = el.textContent;
-        const isCueMatch = txt.includes(chosen) ||
-          (chosen === "Dr" && txt.includes("Dr.")) ||
-          ((chosen === "မယား ၁" || chosen === "မယား ၂") && txt.includes("လင်ဒရူး"));
-        if (isCueMatch) {
-          el.classList.add("highlighted");
-        } else {
-          el.classList.add("dimmed");
-        }
-      });
     });
 
     document.getElementById("toggleTheme").addEventListener("click", (e) => {
       document.body.classList.toggle("light");
       e.target.textContent = document.body.classList.contains("light") ? "🌙" : "☀️";
-      document.querySelectorAll(".cue").forEach(el => {
-        el.classList.remove("highlighted", "dimmed");
-        if (!chosen) return;
-        const txt = el.textContent;
-        const isCueMatch = txt.includes(chosen) ||
-          (chosen === "Dr" && txt.includes("Dr.")) ||
-          ((chosen === "မယား ၁" || chosen === "မယား ၂") && txt.includes("လင်ဒရူး"));
-        if (isCueMatch) {
-          el.classList.add("highlighted");
-        } else {
-          el.classList.add("dimmed");
-        }
-      });
     });
   </script>
 </body>
