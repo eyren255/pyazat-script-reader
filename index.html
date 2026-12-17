@@ -124,11 +124,6 @@
     body.hide-cues .cue, body.hide-cues .inline-cue {
       display: none;
     }
-    body.my-lines-only .line.dimmed,
-    body.my-lines-only .cue.dimmed,
-    body.my-lines-only .scene.empty-for-actor {
-      display: none;
-    }
     .note {
       color: var(--muted);
       font-size: 0.85em;
@@ -147,7 +142,6 @@
         <select id="speakerSelect" aria-label="Highlight character">
           <option value="">All Characters</option>
         </select>
-        <button id="toggleMyLines" type="button">My Lines Only</button>
         <button id="toggleCues" type="button">Hide Cues</button>
         <button id="fontMinus" type="button">A-</button>
         <button id="fontPlus" type="button">A+</button>
@@ -380,26 +374,6 @@
         }
       });
     });
-
-    function updateEmptyScenes() {
-      const chosen = speakerSelect.value;
-      document.querySelectorAll(".scene").forEach(sec => {
-        if (!chosen) {
-          sec.classList.remove("empty-for-actor");
-          return;
-        }
-        const hasMatch = sec.querySelector(".line.highlighted, .cue.highlighted");
-        sec.classList.toggle("empty-for-actor", !hasMatch);
-      });
-    }
-
-    document.getElementById("toggleMyLines").addEventListener("click", (e) => {
-      document.body.classList.toggle("my-lines-only");
-      e.target.classList.toggle("active");
-      updateEmptyScenes();
-    });
-
-    speakerSelect.addEventListener("change", updateEmptyScenes);
 
     document.getElementById("toggleCues").addEventListener("click", (e) => {
       document.body.classList.toggle("hide-cues");
