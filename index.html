@@ -369,6 +369,11 @@
           el.classList.add("dimmed");
         }
       });
+      const firstMatch = document.querySelector(".line.highlighted, .cue.highlighted");
+      if (firstMatch) {
+        const headerH = document.querySelector("header").offsetHeight;
+        window.scrollTo({ top: firstMatch.offsetTop - headerH - 14, behavior: "smooth" });
+      }
     });
 
     document.getElementById("toggleMore").addEventListener("click", (e) => {
