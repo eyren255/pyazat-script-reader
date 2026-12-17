@@ -210,6 +210,10 @@
     const speakerSelect = document.getElementById("speakerSelect");
     const syncStatus = document.getElementById("syncStatus");
 
+    function escapeHtml(s) {
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
     function formatInlineCues(text) {
       return text
         .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
