@@ -336,7 +336,10 @@
         if (!chosen) return;
         const txt = el.textContent;
         const isCueMatch = txt.includes(chosen) ||
-          (chosen === "Dr" && txt.includes("Dr.")) ||
+          (chosen === "Dr" && (txt.includes("Dr.") || txt.includes("နားကြပ်") || (txt.includes("ဒေါက်") && !txt.includes("ဒေါက်... ဒေါက်... ဒေါက်")))) ||
+          (chosen === "Real Dr" && txt.includes("ဒေါက်... ဒေါက်... ဒေါက်")) ||
+          (chosen === "Rapper" && txt.includes("မိုးကြိုး")) ||
+          (chosen === "SRK" && (txt.includes("တက်တူး") || txt.includes("ကမယ်"))) ||
           ((chosen === "မယား ၁" || chosen === "မယား ၂") && txt.includes("လင်ဒရူး"));
         if (isCueMatch) {
           el.classList.add("highlighted");
