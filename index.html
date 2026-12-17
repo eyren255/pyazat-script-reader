@@ -54,11 +54,16 @@
     }
     .controls {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: 6px;
       align-items: center;
       justify-content: center;
       width: 100%;
+    }
+    .controls select {
+      flex: 1 1 0;
+      min-width: 0;
+      text-overflow: ellipsis;
     }
     .extra-controls {
       display: none;
@@ -106,6 +111,7 @@
       margin-bottom: 32px;
       padding-top: 8px;
       border-top: 1px solid var(--border);
+      scroll-margin-top: 72px;
     }
     .scene:first-child { border-top: none; }
     .scene h2 {
@@ -326,7 +332,9 @@
 
     sceneSelect.addEventListener("change", () => {
       if (sceneSelect.value) {
-        document.getElementById(sceneSelect.value).scrollIntoView({ behavior: "smooth", block: "start" });
+        const target = document.getElementById(sceneSelect.value);
+        const headerH = document.querySelector("header").offsetHeight;
+        window.scrollTo({ top: target.offsetTop - headerH - 10, behavior: "smooth" });
       }
     });
 
