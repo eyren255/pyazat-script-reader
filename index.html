@@ -340,9 +340,7 @@
     sceneSelect.addEventListener("change", () => {
       if (sceneSelect.value) {
         const target = document.getElementById(sceneSelect.value);
-        const headerH = document.querySelector("header").offsetHeight;
-        window.scrollTo({ top: target.offsetTop - headerH - 10, behavior: "smooth" });
-        sceneSelect.value = "";
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     });
 
