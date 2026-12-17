@@ -34,37 +34,62 @@
       position: sticky;
       top: 0;
       z-index: 100;
-      background: var(--surface);
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
-      padding: 10px 14px;
+      padding: 6px 12px;
+    }
+    body.light header {
+      background: rgba(248, 249, 250, 0.88);
     }
     .top-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
-      justify-content: space-between;
-      max-width: 860px;
+      justify-content: center;
+      max-width: 720px;
       margin: 0 auto;
-    }
-    .title {
-      font-weight: 700;
-      font-size: 16px;
     }
     .controls {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
       align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+    .extra-controls {
+      display: none;
+      gap: 6px;
+      align-items: center;
+    }
+    .extra-controls.open {
+      display: flex;
     }
     select, button {
-      background: var(--bg);
+      background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 13px;
+      padding: 5px 9px;
+      font-size: 12.5px;
       cursor: pointer;
+    }
+    .page-title {
+      max-width: 720px;
+      margin: 18px auto 6px;
+      padding: 0 14px;
+      font-size: 1.35em;
+      font-weight: 700;
+    }
+    .page-sub {
+      max-width: 720px;
+      margin: 0 auto 14px;
+      padding: 0 14px;
+      font-size: 12px;
+      color: var(--muted);
     }
     button.active {
       background: #1a73e8;
@@ -72,9 +97,9 @@
       color: #fff;
     }
     main {
-      max-width: 860px;
+      max-width: 720px;
       margin: 0 auto;
-      padding: 16px 14px 80px;
+      padding: 8px 14px 80px;
       font-size: var(--font-size);
     }
     .scene {
@@ -335,6 +360,11 @@
     });
 
     speakerSelect.addEventListener("change", updateEmptyScenes);
+
+    document.getElementById("toggleMore").addEventListener("click", (e) => {
+      document.getElementById("extraControls").classList.toggle("open");
+      e.target.classList.toggle("active");
+    });
 
     document.getElementById("toggleCues").addEventListener("click", (e) => {
       document.body.classList.toggle("hide-cues");
