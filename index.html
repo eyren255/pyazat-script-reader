@@ -340,6 +340,7 @@
 
     speakerSelect.addEventListener("change", () => {
       const chosen = speakerSelect.value;
+      localStorage.setItem("pyazat_speaker", chosen);
       document.querySelectorAll(".line").forEach(el => {
         el.classList.remove("highlighted", "dimmed");
         if (!chosen) return;
@@ -382,24 +383,44 @@
     });
 
     document.getElementById("toggleCues").addEventListener("click", (e) => {
-      document.body.classList.toggle("hide-cues");
-      e.target.classList.toggle("active");
+      const hidden = document.body.classList.toggle("hide-cues");
+      e.target.classList.toggle("active", hidden);
+      localStorage.setItem("pyazat_hide_cues", hidden ? "1" : "0");
     });
 
-    let fontSize = 17;
+    let fontSize = parseInt(localStorage.getItem("pyazat_font") || "17", 10);
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
     document.getElementById("fontPlus").addEventListener("click", () => {
       fontSize = Math.min(26, fontSize + 2);
       document.documentElement.style.setProperty("--font-size", fontSize + "px");
+      localStorage.setItem("pyazat_font", fontSize);
     });
     document.getElementById("fontMinus").addEventListener("click", () => {
       fontSize = Math.max(13, fontSize - 2);
       document.documentElement.style.setProperty("--font-size", fontSize + "px");
+      localStorage.setItem("pyazat_font", fontSize);
     });
 
     document.getElementById("toggleTheme").addEventListener("click", (e) => {
-      document.body.classList.toggle("light");
-      e.target.textContent = document.body.classList.contains("light") ? "🌙" : "☀️";
+      const isLight = document.body.classList.toggle("light");
+      e.target.textContent = isLight ? "🌙" : "☀️";
+      localStorage.setItem("pyazat_theme", isLight ? "light" : "oled");
     });
+
+    // Restore saved settings on load
+    if (localStorage.getItem("pyazat_theme") === "light") {
+      document.body.classList.add("light");
+      document.getElementById("toggleTheme").textContent = "🌙";
+    }
+    if (localStorage.getItem("pyazat_hide_cues") === "1") {
+      document.body.classList.add("hide-cues");
+      document.getElementById("toggleCues").classList.add("active");
+    }
+    const savedSpeaker = localStorage.getItem("pyazat_speaker");
+    if (savedSpeaker) {
+      speakerSelect.value = savedSpeaker;
+      speakerSelect.dispatchEvent(new Event("change"));
+    }
   </script>
 </body>
 </html>
