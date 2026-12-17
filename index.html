@@ -228,7 +228,7 @@
       for (const raw of lines) {
         const s = raw.trim();
         if (!s || s === "ဒေါက်တာရမ်းကုနဲ့ သူ၏တနေ့တာ") continue;
-        if (sceneTitleRe.test(s) && !s.includes(":")) {
+        if (sceneTitleRe.test(s) && (!s.includes(":") || s.startsWith("Draft"))) {
           cur = { id: "scene-" + scenes.length, title: s, items: [] };
           scenes.push(cur);
           continue;
