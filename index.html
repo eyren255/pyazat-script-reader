@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#000000" />
   <title>ဒေါက်တာရမ်းကုနဲ့ သူ၏တနေ့တာ — Rehearsal Reader</title>
   <style>
     :root {
@@ -11,7 +12,7 @@
       --border: #1c1c1e;
       --text: #e8eaed;
       --muted: #9aa0a6;
-      --dim: 0.25;
+      --dim: 0.42;
       --font-size: 17px;
     }
     body.light {
@@ -34,14 +35,9 @@
       position: sticky;
       top: 0;
       z-index: 100;
-      background: rgba(0, 0, 0, 0.82);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: var(--bg);
       border-bottom: 1px solid var(--border);
       padding: 6px 12px;
-    }
-    body.light header {
-      background: rgba(248, 249, 250, 0.88);
     }
     .top-row {
       display: flex;
@@ -127,15 +123,18 @@
       border-left: 3px solid transparent;
       transition: opacity 0.15s ease, background 0.15s ease;
     }
-    .line.highlighted {
+    .line.highlighted, .cue.highlighted {
       background: rgba(255, 255, 255, 0.06);
       border-left-color: #4da3ff;
     }
-    body.light .line.highlighted {
+    body.light .line.highlighted, body.light .cue.highlighted {
       background: rgba(26, 115, 232, 0.08);
     }
-    .line.dimmed {
+    .line.dimmed, .cue.dimmed {
       opacity: var(--dim);
+    }
+    .line.cue-before {
+      opacity: 1;
     }
     .speaker {
       font-weight: 700;
@@ -154,11 +153,6 @@
       font-size: 0.92em;
     }
     body.hide-cues .cue, body.hide-cues .inline-cue {
-      display: none;
-    }
-    body.my-lines-only .line.dimmed,
-    body.my-lines-only .cue.dimmed,
-    body.my-lines-only .scene.empty-for-actor {
       display: none;
     }
     .note {
@@ -189,9 +183,12 @@
         <select id="speakerSelect" aria-label="Highlight character">
           <option value="">All Characters</option>
         </select>
+        <button id="prevMatch" type="button" aria-label="Previous line" style="display:none;">↑</button>
+        <button id="nextMatch" type="button" aria-label="Next line" style="display:none;">↓</button>
         <button id="toggleMore" type="button" aria-label="More options">⚙️</button>
       </div>
       <div id="extraControls" class="extra-controls" style="width:100%;justify-content:center;padding-top:6px;">
+        <button id="toggleWake" type="button">Awake: Off</button>
         <button id="toggleCues" type="button">Hide Cues</button>
         <button id="fontMinus" type="button">A-</button>
         <button id="fontPlus" type="button">A+</button>
@@ -202,7 +199,7 @@
   <div class="page-title">🎭 ဒေါက်တာရမ်းကုနဲ့ သူ၏တနေ့တာ</div>
   <div class="page-sub" id="syncStatus"></div>
   <main id="scriptRoot"></main>
-  <footer style="position:fixed;bottom:0;left:0;right:0;text-align:center;color:var(--muted);font-size:11px;padding:4px 10px;background:rgba(0,0,0,0.75);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--border);z-index:90;">Made By Shin Myat Tun with Love</footer>
+  <footer style="text-align:center;color:var(--muted);font-size:12px;padding:18px 14px 36px;">Made By Shin Myat Tun with Love</footer>
 
   <script>
     const DOC_TXT_URL = "https://docs.google.com/document/d/1DV61tLT2i-loFbooJxna9g7FcB9g991cFarrGblD16Q/export?format=txt";
@@ -308,7 +305,7 @@
             const div = document.createElement("div");
             div.className = "line";
             div.dataset.speaker = item.speaker;
-            div.innerHTML = `<span class="speaker" style="color:${item.color}">${item.speaker}:</span>` + formatInlineCues(item.text);
+            div.innerHTML = `<span class="speaker" style="color:${item.color}">${escapeHtml(item.speaker)}:</span>` + formatInlineCues(item.text);
             sec.appendChild(div);
           }
         });
@@ -345,11 +342,20 @@
       }
     });
 
+    let matchList = [];
+    let matchIdx = 0;
+
+    function scrollToEl(el) {
+      if (!el) return;
+      const headerH = document.querySelector("header").offsetHeight;
+      window.scrollTo({ top: el.offsetTop - headerH - 14, behavior: "smooth" });
+    }
+
     function applyHighlight(chosen, shouldScroll) {
       try { localStorage.setItem("pyazat_speaker", chosen); } catch {}
       const PATIENTS = ["မယရ", "Rapper", "Gay", "လင်", "မယား ၁", "မယား ၂", "TT", "အမေ", "Miss", "ဘိုးတော်", "ဘိုးတော်မယား", "SRK", "ဇမသ"];
       document.querySelectorAll(".line").forEach(el => {
-        el.classList.remove("highlighted", "dimmed");
+        el.classList.remove("highlighted", "dimmed", "cue-before");
         if (!chosen) return;
         const parts = el.dataset.speaker.split("+").map(s => s.trim());
         const isMatch = parts.includes(chosen) ||
@@ -362,7 +368,7 @@
         }
       });
       document.querySelectorAll(".cue").forEach(el => {
-        el.classList.remove("highlighted", "dimmed");
+        el.classList.remove("highlighted", "dimmed", "cue-before");
         if (!chosen) return;
         const txt = el.textContent;
         const isCueMatch = txt.includes(chosen) ||
@@ -377,14 +383,60 @@
           el.classList.add("dimmed");
         }
       });
-      if (shouldScroll) {
-        const firstMatch = document.querySelector(".line.highlighted, .cue.highlighted");
-        if (firstMatch) {
-          const headerH = document.querySelector("header").offsetHeight;
-          window.scrollTo({ top: firstMatch.offsetTop - headerH - 14, behavior: "smooth" });
+      // Keep 1 line right before each highlighted line at full opacity as cue
+      document.querySelectorAll(".line.highlighted").forEach(el => {
+        const prev = el.previousElementSibling;
+        if (prev && prev.classList.contains("line") && !prev.classList.contains("highlighted")) {
+          prev.classList.add("cue-before");
         }
+      });
+      matchList = Array.from(document.querySelectorAll(".line.highlighted, .cue.highlighted"));
+      matchIdx = 0;
+      document.getElementById("prevMatch").style.display = matchList.length > 1 ? "" : "none";
+      document.getElementById("nextMatch").style.display = matchList.length > 1 ? "" : "none";
+      if (shouldScroll && matchList.length) {
+        scrollToEl(matchList[0]);
       }
     }
+
+    document.getElementById("nextMatch").addEventListener("click", () => {
+      if (!matchList.length) return;
+      matchIdx = (matchIdx + 1) % matchList.length;
+      scrollToEl(matchList[matchIdx]);
+    });
+    document.getElementById("prevMatch").addEventListener("click", () => {
+      if (!matchList.length) return;
+      matchIdx = (matchIdx - 1 + matchList.length) % matchList.length;
+      scrollToEl(matchList[matchIdx]);
+    });
+
+    let wakeLock = null;
+    document.getElementById("toggleWake").addEventListener("click", async (e) => {
+      if (!("wakeLock" in navigator)) {
+        e.target.textContent = "Awake: N/A";
+        return;
+      }
+      try {
+        if (wakeLock) {
+          await wakeLock.release();
+          wakeLock = null;
+          e.target.textContent = "Awake: Off";
+          e.target.classList.remove("active");
+        } else {
+          wakeLock = await navigator.wakeLock.request("screen");
+          e.target.textContent = "Awake: On";
+          e.target.classList.add("active");
+        }
+      } catch {}
+    });
+
+    let scrollTimer = null;
+    window.addEventListener("scroll", () => {
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => {
+        try { localStorage.setItem("pyazat_scroll", String(window.scrollY)); } catch {}
+      }, 250);
+    }, { passive: true });
 
     speakerSelect.addEventListener("change", (e) => {
       applyHighlight(speakerSelect.value, e.isTrusted);
@@ -439,6 +491,8 @@
         speakerSelect.value = savedSpeaker;
         applyHighlight(savedSpeaker, false);
       }
+      const savedScroll = parseInt(localStorage.getItem("pyazat_scroll") || "0", 10);
+      if (savedScroll > 0) window.scrollTo(0, savedScroll);
     } catch {}
   </script>
 </body>
