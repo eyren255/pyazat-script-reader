@@ -228,7 +228,12 @@
           if (!speakers.includes(sp) && sp !== "Pacing Key" && !sp.includes("+")) speakers.push(sp);
           cur.items.push({ type: "line", speaker: sp, color: SPEAKER_COLORS[sp] || "#90caf9", text: body });
         } else {
-          cur.items.push({ type: "cue", text: s });
+          const prevLine = [...cur.items].reverse().find(it => it.type === "line");
+          if (prevLine) {
+            cur.items.push({ type: "line", speaker: prevLine.speaker, color: prevLine.color, text: s, continuation: true });
+          } else {
+            cur.items.push({ type: "cue", text: s });
+          }
         }
       }
       return scenes.length >= 3 ? { scenes, speakers } : null;
