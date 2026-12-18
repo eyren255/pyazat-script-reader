@@ -295,6 +295,7 @@
       if (!("IntersectionObserver" in window)) return;
       if (sceneObserver) sceneObserver.disconnect();
       sceneObserver = new IntersectionObserver((entries) => {
+        if (document.activeElement === sceneSelect) return;
         entries.forEach(entry => {
           if (entry.isIntersecting) sceneSelect.value = entry.target.id;
         });
