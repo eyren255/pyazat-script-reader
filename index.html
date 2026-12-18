@@ -309,15 +309,21 @@
       return scenes.length >= 3 ? { scenes, speakers } : null;
     }
 
+    let lastUserScroll = 0;
+    let ignoreObserverUntil = 0;
+
     function observeScenes() {
       if (!("IntersectionObserver" in window)) return;
       if (sceneObserver) sceneObserver.disconnect();
       sceneObserver = new IntersectionObserver((entries) => {
-        if (document.activeElement === sceneSelect) return;
-        entries.forEach(entry => {
-          if (entry.isIntersecting) sceneSelect.value = entry.target.id;
-        });
-      }, { rootMargin: "-20% 0px -70% 0px" });
+        if (document.activeElement === sceneSelect || Date.now() < ignoreObserverUntil) return;
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            sceneSelect.value = entry.target.id;
+            break;
+          }
+        }
+      }, { rootMargin: "-15% 0px -75% 0px" });
       document.querySelectorAll(".scene").forEach(sec => sceneObserver.observe(sec));
     }
 
@@ -326,22 +332,23 @@
       const prevSpeaker = speakerSelect.value;
       const anchor = captureAnchor();
       renderedJSON = JSON.stringify(DATA);
-      root.innerHTML = "";
-      sceneSelect.innerHTML = '<option value="">Scene...</option>';
-      speakerSelect.innerHTML = '<option value="">All Characters</option>';
+
+      const frag = document.createDocumentFragment();
+      const newSceneOpts = [Object.assign(document.createElement("option"), { value: "", textContent: "Scene..." })];
+      const newSpeakerOpts = [Object.assign(document.createElement("option"), { value: "", textContent: "All Characters" })];
 
       DATA.speakers.forEach(sp => {
         const opt = document.createElement("option");
         opt.value = sp;
         opt.textContent = "Highlight: " + sp;
-        speakerSelect.appendChild(opt);
+        newSpeakerOpts.push(opt);
       });
 
       DATA.scenes.forEach(scene => {
         const opt = document.createElement("option");
         opt.value = scene.id;
         opt.textContent = scene.title;
-        sceneSelect.appendChild(opt);
+        newSceneOpts.push(opt);
 
         const sec = document.createElement("section");
         sec.className = "scene";
@@ -368,8 +375,13 @@
           }
           sec.appendChild(div);
         });
-        root.appendChild(sec);
+        frag.appendChild(sec);
       });
+
+      // Atomic swap so page height never collapses to 0 on iPad Safari
+      root.replaceChildren(frag);
+      sceneSelect.replaceChildren(...newSceneOpts);
+      speakerSelect.replaceChildren(...newSpeakerOpts);
 
       observeScenes();
       if (prevScene) sceneSelect.value = prevScene;
@@ -382,8 +394,9 @@
 
     sceneSelect.addEventListener("change", () => {
       if (sceneSelect.value) {
+        ignoreObserverUntil = Date.now() + 900;
         const target = document.getElementById(sceneSelect.value);
-        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (target) scrollToEl(target, false);
       }
     });
 
@@ -541,6 +554,7 @@
     // Save scroll position by scene + item index instead of pixels
     let scrollTimer = null;
     window.addEventListener("scroll", () => {
+      lastUserScroll = Date.now();
       clearTimeout(scrollTimer);
       scrollTimer = setTimeout(() => {
         const headerH = document.querySelector("header").offsetHeight;
@@ -626,8 +640,11 @@
           };
           const whenIdle = () => {
             const a = document.activeElement;
-            if (a === sceneSelect || a === speakerSelect) setTimeout(whenIdle, 400);
-            else apply();
+            if (a === sceneSelect || a === speakerSelect || Date.now() - lastUserScroll < 900) {
+              setTimeout(whenIdle, 400);
+            } else {
+              apply();
+            }
           };
           whenIdle();
         })
