@@ -30,10 +30,13 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.65;
+      padding-top: var(--header-h, 54px);
     }
     header {
-      position: sticky;
+      position: fixed;
       top: 0;
+      left: 0;
+      right: 0;
       z-index: 100;
       background: var(--bg);
       border-bottom: 1px solid var(--border);
@@ -238,6 +241,29 @@
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     let sceneObserver = null;
     let renderedJSON = "";
+
+    const headerEl = document.querySelector("header");
+    function syncHeaderH() {
+      document.documentElement.style.setProperty("--header-h", headerEl.offsetHeight + "px");
+    }
+    syncHeaderH();
+    if ("ResizeObserver" in window) new ResizeObserver(syncHeaderH).observe(headerEl);
+    window.addEventListener("resize", syncHeaderH);
+
+    // Safety net for iOS Safari: if focusing a dropdown makes the browser scroll, put it back
+    (function guardSelectScrollJump() {
+      let savedY = 0, guardUntil = 0;
+      [sceneSelect, speakerSelect].forEach(sel => {
+        sel.addEventListener("focus", () => { savedY = window.scrollY; guardUntil = performance.now() + 1500; });
+        sel.addEventListener("change", () => { guardUntil = 0; });
+        sel.addEventListener("blur", () => { guardUntil = 0; });
+      });
+      window.addEventListener("scroll", () => {
+        if (guardUntil && performance.now() < guardUntil && Math.abs(window.scrollY - savedY) > 2) {
+          window.scrollTo(0, savedY);
+        }
+      }, { passive: true });
+    })();
 
     function captureAnchor() {
       if (window.scrollY < 10) return null;
