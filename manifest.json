@@ -1,0 +1,15 @@
+{
+  "name": "ဒေါက်တာရမ်းကုနဲ့ သူ၏တနေ့တာ — Script Reader",
+  "short_name": "Pyazat Script",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23000'/><text x='50' y='66' font-size='56' text-anchor='middle'>🎭</text></svg>",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

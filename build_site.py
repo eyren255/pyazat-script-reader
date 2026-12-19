@@ -1,11 +1,13 @@
 import json
 import re
 import time
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(r"C:\Users\Eyren\.gemini\antigravity\scratch\pyazat-script-reader")
 MD_PATH = ROOT / "latest.md"
 HTML_PATH = ROOT / "index.html"
+JSON_PATH = ROOT / "script.json"
 
 raw = MD_PATH.read_text(encoding="utf-8")
 for ch in ["-", "+", ")", "(", "[", "]", "~", ".", "*"]:
@@ -67,13 +69,11 @@ for line in raw.splitlines():
         current_scene["items"].append({"type": "note", "text": s.replace("*", "")})
         continue
 
-    # Pure stage direction (supports [...], (...), *[...]*, *(...)*)
     s_nostar = s.strip("*").strip()
     if (s_nostar.startswith("[") and s_nostar.endswith("]")) or (s_nostar.startswith("(") and s_nostar.endswith(")")):
         current_scene["items"].append({"type": "cue", "text": s_nostar})
         continue
 
-    # Speaker line: **Speaker:** text  OR  Speaker: text
     m = re.match(r"^(?:\*\*)?([^*\n:]+?):(?:\*\*)?\s*(.*)$", s)
     if m:
         speaker = m.group(1).strip()
@@ -98,7 +98,18 @@ for line in raw.splitlines():
         else:
             current_scene["items"].append({"type": "cue", "text": s.replace("*", "")})
 
-data_json = json.dumps({"scenes": scenes, "speakers": all_speakers}, ensure_ascii=False)
+build_id = str(int(time.time()))
+updated_at = datetime.now().strftime("%d %b · %I:%M %p")
+
+script_payload = {
+    "buildId": build_id,
+    "updatedAt": updated_at,
+    "scenes": scenes,
+    "speakers": all_speakers,
+    "speakerColors": SPEAKER_COLORS,
+}
+JSON_PATH.write_text(json.dumps(script_payload, ensure_ascii=False), encoding="utf-8")
+data_json = json.dumps(script_payload, ensure_ascii=False)
 
 html = f"""<!DOCTYPE html>
 <html lang="my">
@@ -106,24 +117,29 @@ html = f"""<!DOCTYPE html>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#000000" />
+  <link rel="manifest" href="./manifest.json" />
   <title>ဒေါက်တာရမ်းကုနဲ့ သူ၏တနေ့တာ — Rehearsal Reader</title>
   <style>
     :root {{
       --bg: #000000;
-      --surface: #0a0a0a;
-      --border: #1c1c1e;
+      --surface: #0f0f11;
+      --surface-2: #18181b;
+      --border: #232327;
       --text: #e8eaed;
       --muted: #9aa0a6;
       --dim: 0.42;
       --font-size: 17px;
+      --accent: #4da3ff;
     }}
     body.light {{
       --bg: #f8f9fa;
       --surface: #ffffff;
+      --surface-2: #eef0f3;
       --border: #dadce0;
       --text: #202124;
       --muted: #5f6368;
       --dim: 0.42;
+      --accent: #1a73e8;
     }}
     * {{ box-sizing: border-box; }}
     body {{
@@ -158,13 +174,36 @@ html = f"""<!DOCTYPE html>
       flex-wrap: nowrap;
       gap: 6px;
       align-items: center;
-      justify-content: center;
       width: 100%;
     }}
-    .controls select {{
+    .picker-btn {{
       flex: 1 1 0;
       min-width: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      overflow: hidden;
+      white-space: nowrap;
       text-overflow: ellipsis;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 8px 10px;
+    }}
+    .picker-label {{
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }}
+    .dot {{
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      background: var(--muted);
     }}
     .extra-controls {{
       display: none;
@@ -178,13 +217,13 @@ html = f"""<!DOCTYPE html>
     .extra-controls.open {{
       display: flex;
     }}
-    select, button {{
+    button {{
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 8px 10px;
-      font-size: 16px;
+      font-size: 14px;
       min-height: 40px;
       cursor: pointer;
     }}
@@ -195,14 +234,14 @@ html = f"""<!DOCTYPE html>
     }}
     .page-title {{
       max-width: 720px;
-      margin: 16px auto 4px;
+      margin: 14px auto 2px;
       padding: 0 14px;
-      font-size: 1.3em;
+      font-size: 1.25em;
       font-weight: 700;
     }}
     .page-sub {{
       max-width: 720px;
-      margin: 0 auto 12px;
+      margin: 0 auto 10px;
       padding: 0 14px;
       font-size: 12px;
       color: var(--muted);
@@ -210,31 +249,30 @@ html = f"""<!DOCTYPE html>
     main {{
       max-width: 720px;
       margin: 0 auto;
-      padding: 8px 14px 56px;
+      padding: 8px 14px 90px;
       font-size: var(--font-size);
     }}
     .scene {{
       margin-bottom: 30px;
-      padding-top: 8px;
+      padding-top: 10px;
       border-top: 1px solid var(--border);
-      scroll-margin-top: 72px;
     }}
     .scene:first-child {{ border-top: none; }}
     .scene h2 {{
-      color: #4da3ff;
-      font-size: 1.2em;
-      margin: 0 0 14px;
+      color: var(--accent);
+      font-size: 1.15em;
+      margin: 0 0 12px;
     }}
     .line {{
-      padding: 8px 12px;
+      padding: 9px 12px;
       margin: 8px 0;
-      border-radius: 8px;
+      border-radius: 10px;
       border-left: 3px solid transparent;
-      transition: opacity 0.15s ease, background 0.15s ease;
+      transition: opacity 0.12s ease, background 0.12s ease;
     }}
     .line.highlighted, .cue.highlighted {{
       background: rgba(255, 255, 255, 0.06);
-      border-left-color: #4da3ff;
+      border-left-color: var(--accent);
     }}
     body.light .line.highlighted, body.light .cue.highlighted {{
       background: rgba(26, 115, 232, 0.08);
@@ -249,21 +287,35 @@ html = f"""<!DOCTYPE html>
       font-weight: 700;
       margin-right: 6px;
     }}
-    .cue {{
-      color: var(--muted);
-      font-size: 0.9em;
-      margin: 8px 0;
-      padding: 5px 12px;
-      border-left: 3px solid transparent;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.03);
+    .line-body {{
+      display: inline;
     }}
-    body.light .cue {{
-      background: rgba(0, 0, 0, 0.03);
+    body.practice-mode .line.highlighted:not(.revealed) .line-body {{
+      filter: blur(8px);
+      user-select: none;
+      opacity: 0.7;
+    }}
+    body.practice-mode .line.highlighted {{
+      cursor: pointer;
+    }}
+    .cue {{
+      display: inline-block;
+      color: var(--muted);
+      font-size: 0.86em;
+      margin: 6px 0;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
     }}
     .inline-cue {{
+      display: inline-block;
       color: var(--muted);
-      font-size: 0.9em;
+      font-size: 0.86em;
+      padding: 1px 6px;
+      margin: 0 2px;
+      border-radius: 6px;
+      background: var(--surface-2);
     }}
     body.hide-cues .cue, body.hide-cues .inline-cue {{
       display: none;
@@ -280,43 +332,146 @@ html = f"""<!DOCTYPE html>
       position: fixed;
       left: 50%;
       transform: translateX(-50%);
-      bottom: 32px;
+      bottom: 30px;
       z-index: 95;
       display: none;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       padding: 4px 6px;
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 999px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
       white-space: nowrap;
+      max-width: calc(100vw - 16px);
     }}
     .float-nav.visible {{
       display: flex;
     }}
     .float-nav button {{
-      min-width: 40px;
-      min-height: 40px;
+      min-width: 38px;
+      min-height: 38px;
       border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 14px;
-    }}
-    .match-count {{
+      padding: 6px 10px;
       font-size: 13px;
       font-weight: 600;
+    }}
+    .match-count {{
+      font-size: 12px;
+      font-weight: 700;
       color: var(--text);
       padding: 0 4px;
-      min-width: 48px;
+      min-width: 44px;
       text-align: center;
       font-variant-numeric: tabular-nums;
+    }}
+    /* Bottom-sheet Drawers */
+    .backdrop {{
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 200;
+      display: none;
+    }}
+    .backdrop.open {{ display: block; }}
+    .sheet {{
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 210;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-radius: 16px 16px 0 0;
+      max-height: 75vh;
+      display: none;
+      flex-direction: column;
+      max-width: 720px;
+      margin: 0 auto;
+    }}
+    .sheet.open {{ display: flex; }}
+    .sheet-head {{
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 15px;
+    }}
+    .sheet-body {{
+      padding: 12px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }}
+    .scene-item {{
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      padding: 11px 12px;
+      margin-bottom: 6px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid transparent;
+    }}
+    .scene-item.active {{
+      border-color: var(--accent);
+    }}
+    .scene-item.empty-role {{
+      opacity: 0.45;
+    }}
+    .badge {{
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--muted);
+      flex-shrink: 0;
+    }}
+    .badge.has-lines {{
+      background: var(--accent);
+      color: #fff;
+    }}
+    .role-grid {{
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 8px;
+    }}
+    .role-chip {{
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid transparent;
+      font-weight: 600;
+      text-align: left;
+    }}
+    .role-chip.active {{
+      border-color: var(--accent);
+      background: rgba(77, 163, 255, 0.14);
+    }}
+    .role-chip-left {{
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }}
     @media (orientation: landscape) and (min-width: 700px) {{
       .top-row, .page-title, .page-sub, main {{
         max-width: 1040px;
       }}
       main {{
-        padding: 10px 28px 24px;
+        padding: 10px 28px 80px;
       }}
     }}
   </style>
@@ -325,12 +480,12 @@ html = f"""<!DOCTYPE html>
   <header>
     <div class="top-row">
       <div class="controls">
-        <select id="sceneSelect" aria-label="Jump to scene">
-          <option value="">Scene...</option>
-        </select>
-        <select id="speakerSelect" aria-label="Highlight character">
-          <option value="">All Characters</option>
-        </select>
+        <button id="sceneBtn" class="picker-btn" type="button" aria-haspopup="dialog" aria-expanded="false">
+          <span id="sceneBtnLabel" class="picker-label">Scenes</span><span>▾</span>
+        </button>
+        <button id="roleBtn" class="picker-btn" type="button" aria-haspopup="dialog" aria-expanded="false">
+          <span class="picker-label"><span id="roleDot" class="dot"></span><span id="roleBtnLabel">All Roles</span></span><span>▾</span>
+        </button>
         <button id="toggleMore" type="button" aria-label="More options" aria-pressed="false">⚙️</button>
       </div>
       <div id="extraControls" class="extra-controls">
@@ -344,31 +499,61 @@ html = f"""<!DOCTYPE html>
       </div>
     </div>
   </header>
+
   <div class="page-title">🎭 ဒေါက်တာရမ်းကုနဲ့ သူ၏တနေ့တာ</div>
   <div class="page-sub" id="syncStatus"></div>
   <main id="scriptRoot"></main>
+
   <div id="floatNav" class="float-nav" role="navigation" aria-label="My line navigation">
     <button id="toggleMyLines" type="button" aria-pressed="false">My Lines</button>
+    <button id="togglePractice" type="button" aria-pressed="false">Practice</button>
     <button id="prevMatch" type="button" aria-label="Previous line">↑</button>
     <span id="matchCount" class="match-count"></span>
     <button id="nextMatch" type="button" aria-label="Next line">↓</button>
   </div>
+
+  <div id="backdrop" class="backdrop"></div>
+
+  <div id="sceneSheet" class="sheet" role="dialog" aria-modal="true" aria-label="Jump to scene">
+    <div class="sheet-head"><span>Scenes</span><button type="button" data-close="1" aria-label="Close">✕</button></div>
+    <div id="sceneSheetBody" class="sheet-body"></div>
+  </div>
+
+  <div id="roleSheet" class="sheet" role="dialog" aria-modal="true" aria-label="Choose your role">
+    <div class="sheet-head"><span>Choose Your Role</span><button type="button" data-close="1" aria-label="Close">✕</button></div>
+    <div id="roleSheetBody" class="sheet-body"></div>
+  </div>
+
   <footer style="position:fixed;bottom:0;left:0;right:0;text-align:center;color:var(--muted);font-size:11px;padding:4px 10px;background:var(--bg);border-top:1px solid var(--border);z-index:90;">Made By Shin Myat Tun with Love</footer>
 
   <script>
-    const DOC_TXT_URL = "https://docs.google.com/document/d/1DV61tLT2i-loFbooJxna9g7FcB9g991cFarrGblD16Q/export?format=txt";
-    const BUILD_ID = "{int(time.time())}";
-    const SPEAKER_COLORS = {json.dumps(SPEAKER_COLORS, ensure_ascii=False)};
+    const SCRIPT_JSON_URL = "./script.json";
     const FALLBACK_DATA = {data_json};
+    const PATIENTS = ["မယရ", "Rapper", "Gay", "Girl 1", "Girl 2", "TT", "အမေ", "Miss", "ဘိုးတော်", "ဘိုးတော်မယား", "SRK", "ဇမသ"];
+
     const root = document.getElementById("scriptRoot");
-    const sceneSelect = document.getElementById("sceneSelect");
-    const speakerSelect = document.getElementById("speakerSelect");
+    const sceneBtn = document.getElementById("sceneBtn");
+    const sceneBtnLabel = document.getElementById("sceneBtnLabel");
+    const roleBtn = document.getElementById("roleBtn");
+    const roleBtnLabel = document.getElementById("roleBtnLabel");
+    const roleDot = document.getElementById("roleDot");
     const syncStatus = document.getElementById("syncStatus");
     const floatNav = document.getElementById("floatNav");
     const matchCountEl = document.getElementById("matchCount");
+    const backdrop = document.getElementById("backdrop");
+    const sceneSheet = document.getElementById("sceneSheet");
+    const roleSheet = document.getElementById("roleSheet");
+    const sceneSheetBody = document.getElementById("sceneSheetBody");
+    const roleSheetBody = document.getElementById("roleSheetBody");
     const themeMeta = document.querySelector('meta[name="theme-color"]');
+
+    let currentData = FALLBACK_DATA;
+    let currentSceneId = "";
+    let currentSpeaker = "";
+    let matchList = [];
     let sceneObserver = null;
-    let renderedJSON = "";
+    let ignoreObserverUntil = 0;
+    let renderedBuildId = "";
 
     const headerEl = document.querySelector("header");
     function syncHeaderH() {{
@@ -378,102 +563,149 @@ html = f"""<!DOCTYPE html>
     if ("ResizeObserver" in window) new ResizeObserver(syncHeaderH).observe(headerEl);
     window.addEventListener("resize", syncHeaderH);
 
-    // Safety net for iOS Safari: if focusing a dropdown makes the browser scroll, put it back
-    (function guardSelectScrollJump() {{
-      let savedY = 0, guardUntil = 0;
-      [sceneSelect, speakerSelect].forEach(sel => {{
-        sel.addEventListener("focus", () => {{ savedY = window.scrollY; guardUntil = performance.now() + 1500; }});
-        sel.addEventListener("change", () => {{ guardUntil = 0; }});
-        sel.addEventListener("blur", () => {{ guardUntil = 0; }});
-      }});
-      window.addEventListener("scroll", () => {{
-        if (guardUntil && performance.now() < guardUntil && Math.abs(window.scrollY - savedY) > 2) {{
-          window.scrollTo(0, savedY);
-        }}
-      }}, {{ passive: true }});
-    }})();
-
-    function captureAnchor() {{
-      if (window.scrollY < 10) return null;
-      const headerH = document.querySelector("header").offsetHeight;
-      for (const el of document.querySelectorAll("#scriptRoot [data-idx]")) {{
-        const top = el.getBoundingClientRect().top;
-        if (top >= headerH) return {{ scene: el.dataset.scene, idx: el.dataset.idx, offset: top - headerH }};
-      }}
-      return null;
-    }}
-    function restoreAnchor(a) {{
-      if (!a) return;
-      const el = document.querySelector(`#scriptRoot [data-scene="${{a.scene}}"][data-idx="${{a.idx}}"]`);
-      if (!el) return;
-      const headerH = document.querySelector("header").offsetHeight;
-      window.scrollTo({{ top: el.offsetTop - headerH - a.offset, behavior: "auto" }});
-    }}
-
     function escapeHtml(s) {{
       return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }}
-
     function formatInlineCues(text) {{
       return escapeHtml(text)
         .replace(/\\*?(\\[[^\\]]+\\]|\\([^)]+\\))\\*?/g, '<span class="inline-cue">$1</span>')
         .replace(/\\*+/g, "");
     }}
-
-    function parseGoogleDocTxt(txt) {{
-      const lines = txt.split(/\\r?\\n/);
-      const scenes = [];
-      const speakers = [];
-      let cur = null;
-      const sceneTitleRe = /^(အဖွင့်ခန်း|တုံကင်နံပါတ်|Surprise:|ဇာတ်သိမ်းခန်း|Draft:)/;
-
-      for (const raw of lines) {{
-        const s = raw.trim();
-        if (!s || s === "ဒေါက်တာရမ်းကုနဲ့ သူ၏တနေ့တာ" || s === "##") continue;
-        if (sceneTitleRe.test(s) && (!s.includes(":") || s.startsWith("Draft:") || s.startsWith("Surprise:"))) {{
-          cur = {{ id: "scene-" + scenes.length, title: s, items: [] }};
-          scenes.push(cur);
-          continue;
-        }}
-        if (!cur) continue;
-        if (s.startsWith("Pacing Key:") || s.startsWith("ပြီးပါပြီ")) {{
-          cur.items.push({{ type: "note", text: s.replace(/\\*+/g, "") }});
-          continue;
-        }}
-        const sNoStar = s.replace(/^\\*+|\\*+$/g, "").trim();
-        if ((sNoStar.startsWith("[") && sNoStar.endsWith("]")) || (sNoStar.startsWith("(") && sNoStar.endsWith(")"))) {{
-          cur.items.push({{ type: "cue", text: sNoStar }});
-          continue;
-        }}
-        const m = s.match(/^([^\\n:]+?):\\s*(.*)$/);
-        if (m && m[1].trim().length <= 32) {{
-          const sp = m[1].trim();
-          const body = m[2].trim();
-          if (!speakers.includes(sp) && sp !== "Pacing Key" && sp !== "လူနာများ" && !sp.includes("+") && !cur.title.startsWith("Draft")) speakers.push(sp);
-          cur.items.push({{ type: "line", speaker: sp, color: SPEAKER_COLORS[sp] || "#90caf9", text: body }});
-        }} else {{
-          const prevLine = [...cur.items].reverse().find(it => it.type === "line");
-          if (prevLine) {{
-            cur.items.push({{ type: "line", speaker: prevLine.speaker, color: prevLine.color, text: s }});
-          }} else {{
-            cur.items.push({{ type: "cue", text: sNoStar }});
-          }}
-        }}
-      }}
-      return scenes.length >= 3 ? {{ scenes, speakers }} : null;
+    function shortSceneLabel(title) {{
+      const m = title.match(/တုံကင်နံပါတ်\\s*\\(([^)]+)\\)\\s*[—-]\\s*(.+)/);
+      if (m) return m[1] + " · " + m[2].trim();
+      if (title.startsWith("Surprise:")) return "★ Boss";
+      if (title.startsWith("ဇာတ်သိမ်းခန်း")) return "ဇာတ်သိမ်း";
+      return title;
+    }}
+    function lineMatchesSpeaker(speakerStr, chosen) {{
+      if (!chosen) return false;
+      const parts = speakerStr.split("+").map(s => s.trim());
+      return parts.includes(chosen) ||
+        ((chosen === "မယား ၁" || chosen === "မယား ၂") && speakerStr === "မယား ၁ + ၂") ||
+        (PATIENTS.includes(chosen) && parts.includes("လူနာများ"));
+    }}
+    function getAbsTop(el) {{
+      return el.getBoundingClientRect().top + window.scrollY;
+    }}
+    function scrollToEl(el, instant) {{
+      if (!el) return;
+      const headerH = headerEl.offsetHeight;
+      window.scrollTo({{ top: Math.max(0, getAbsTop(el) - headerH - 12), behavior: instant ? "auto" : "smooth" }});
     }}
 
-    let lastUserScroll = 0;
-    let ignoreObserverUntil = 0;
+    function openSheet(which) {{
+      closeSheets();
+      backdrop.classList.add("open");
+      if (which === "scene") {{
+        buildSceneSheet();
+        sceneSheet.classList.add("open");
+        sceneBtn.setAttribute("aria-expanded", "true");
+      }} else {{
+        buildRoleSheet();
+        roleSheet.classList.add("open");
+        roleBtn.setAttribute("aria-expanded", "true");
+      }}
+    }}
+    function closeSheets() {{
+      backdrop.classList.remove("open");
+      sceneSheet.classList.remove("open");
+      roleSheet.classList.remove("open");
+      sceneBtn.setAttribute("aria-expanded", "false");
+      roleBtn.setAttribute("aria-expanded", "false");
+    }}
+    sceneBtn.addEventListener("click", () => openSheet("scene"));
+    roleBtn.addEventListener("click", () => openSheet("role"));
+    backdrop.addEventListener("click", closeSheets);
+    document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", closeSheets));
+
+    function buildSceneSheet() {{
+      const frag = document.createDocumentFragment();
+      currentData.scenes.forEach(scene => {{
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "scene-item" + (scene.id === currentSceneId ? " active" : "");
+        let count = 0;
+        if (currentSpeaker) {{
+          count = scene.items.filter(it => it.type === "line" && lineMatchesSpeaker(it.speaker, currentSpeaker)).length;
+          if (count === 0) btn.classList.add("empty-role");
+        }}
+        const titleSpan = document.createElement("span");
+        titleSpan.textContent = scene.title;
+        btn.appendChild(titleSpan);
+        if (currentSpeaker) {{
+          const badge = document.createElement("span");
+          badge.className = "badge" + (count > 0 ? " has-lines" : "");
+          badge.textContent = String(count);
+          btn.appendChild(badge);
+        }}
+        btn.addEventListener("click", () => {{
+          closeSheets();
+          currentSceneId = scene.id;
+          sceneBtnLabel.textContent = shortSceneLabel(scene.title);
+          ignoreObserverUntil = Date.now() + 700;
+          scrollToEl(document.getElementById(scene.id), true);
+        }});
+        frag.appendChild(btn);
+      }});
+      sceneSheetBody.replaceChildren(frag);
+    }}
+
+    function buildRoleSheet() {{
+      const frag = document.createDocumentFragment();
+      const allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = "scene-item" + (!currentSpeaker ? " active" : "");
+      allBtn.textContent = "All Roles (Full Script)";
+      allBtn.addEventListener("click", () => {{
+        closeSheets();
+        applyHighlight("", false);
+      }});
+      frag.appendChild(allBtn);
+
+      const grid = document.createElement("div");
+      grid.className = "role-grid";
+      const colors = currentData.speakerColors || {{}};
+      currentData.speakers.forEach(sp => {{
+        let total = 0;
+        currentData.scenes.forEach(sc => {{
+          total += sc.items.filter(it => it.type === "line" && lineMatchesSpeaker(it.speaker, sp)).length;
+        }});
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "role-chip" + (sp === currentSpeaker ? " active" : "");
+        const left = document.createElement("span");
+        left.className = "role-chip-left";
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        dot.style.background = colors[sp] || "#90caf9";
+        const name = document.createElement("span");
+        name.textContent = sp;
+        left.append(dot, name);
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = String(total);
+        chip.append(left, badge);
+        chip.addEventListener("click", () => {{
+          closeSheets();
+          applyHighlight(sp, true);
+        }});
+        grid.appendChild(chip);
+      }});
+      frag.appendChild(grid);
+      roleSheetBody.replaceChildren(frag);
+    }}
 
     function observeScenes() {{
       if (!("IntersectionObserver" in window)) return;
       if (sceneObserver) sceneObserver.disconnect();
       sceneObserver = new IntersectionObserver((entries) => {{
-        if (document.activeElement === sceneSelect || Date.now() < ignoreObserverUntil) return;
+        if (Date.now() < ignoreObserverUntil) return;
         for (const entry of entries) {{
           if (entry.isIntersecting) {{
-            sceneSelect.value = entry.target.id;
+            currentSceneId = entry.target.id;
+            const sc = currentData.scenes.find(x => x.id === currentSceneId);
+            if (sc) sceneBtnLabel.textContent = shortSceneLabel(sc.title);
             break;
           }}
         }}
@@ -481,45 +713,17 @@ html = f"""<!DOCTYPE html>
       document.querySelectorAll(".scene").forEach(sec => sceneObserver.observe(sec));
     }}
 
-    function shortSceneLabel(title) {{
-      const m = title.match(/တုံကင်နံပါတ်\s*\(([^)]+)\)\s*[—-]\s*(.+)/);
-      if (m) return m[1] + " · " + m[2].trim();
-      if (title.startsWith("Surprise:")) return "★ Boss";
-      if (title.startsWith("ဇာတ်သိမ်းခန်း")) return "ဇာတ်သိမ်း";
-      return title;
-    }}
-
     function renderScript(DATA) {{
-      const prevScene = sceneSelect.value;
-      const prevSpeaker = speakerSelect.value;
-      const anchor = captureAnchor();
-      renderedJSON = JSON.stringify(DATA);
-
+      currentData = DATA;
+      renderedBuildId = DATA.buildId || "";
       const frag = document.createDocumentFragment();
-      const newSceneOpts = [Object.assign(document.createElement("option"), {{ value: "", textContent: "Scene..." }})];
-      const newSpeakerOpts = [Object.assign(document.createElement("option"), {{ value: "", textContent: "All Characters" }})];
-
-      DATA.speakers.forEach(sp => {{
-        const opt = document.createElement("option");
-        opt.value = sp;
-        opt.textContent = sp;
-        newSpeakerOpts.push(opt);
-      }});
-
       DATA.scenes.forEach(scene => {{
-        const opt = document.createElement("option");
-        opt.value = scene.id;
-        opt.textContent = shortSceneLabel(scene.title);
-        newSceneOpts.push(opt);
-
         const sec = document.createElement("section");
         sec.className = "scene";
         sec.id = scene.id;
-
         const h2 = document.createElement("h2");
         h2.textContent = scene.title;
         sec.appendChild(h2);
-
         scene.items.forEach((item, idx) => {{
           const div = document.createElement("div");
           div.dataset.scene = scene.id;
@@ -533,45 +737,24 @@ html = f"""<!DOCTYPE html>
           }} else {{
             div.className = "line";
             div.dataset.speaker = item.speaker;
-            div.innerHTML = `<span class="speaker" style="color:${{item.color}}">${{escapeHtml(item.speaker)}}:</span>` + formatInlineCues(item.text);
+            div.innerHTML = `<span class="speaker" style="color:${{item.color}}">${{escapeHtml(item.speaker)}}:</span><span class="line-body">${{formatInlineCues(item.text)}}</span>`;
+            div.addEventListener("click", () => {{
+              if (document.body.classList.contains("practice-mode") && div.classList.contains("highlighted")) {{
+                div.classList.toggle("revealed");
+              }}
+            }});
           }}
           sec.appendChild(div);
         }});
         frag.appendChild(sec);
       }});
-
-      // Atomic swap so page height never collapses to 0 on iPad Safari
       root.replaceChildren(frag);
-      sceneSelect.replaceChildren(...newSceneOpts);
-      speakerSelect.replaceChildren(...newSpeakerOpts);
-
+      if (DATA.scenes.length && !currentSceneId) {{
+        currentSceneId = DATA.scenes[0].id;
+        sceneBtnLabel.textContent = shortSceneLabel(DATA.scenes[0].title);
+      }}
       observeScenes();
-      if (prevScene) sceneSelect.value = prevScene;
-      if (prevSpeaker) {{
-        speakerSelect.value = prevSpeaker;
-        applyHighlight(prevSpeaker, false);
-      }}
-      restoreAnchor(anchor);
-    }}
-
-    sceneSelect.addEventListener("change", () => {{
-      if (sceneSelect.value) {{
-        ignoreObserverUntil = Date.now() + 900;
-        const target = document.getElementById(sceneSelect.value);
-        if (target) scrollToEl(target, true);
-      }}
-    }});
-
-    let matchList = [];
-
-    function getAbsTop(el) {{
-      return el.getBoundingClientRect().top + window.scrollY;
-    }}
-
-    function scrollToEl(el, instant) {{
-      if (!el) return;
-      const headerH = document.querySelector("header").offsetHeight;
-      window.scrollTo({{ top: Math.max(0, getAbsTop(el) - headerH - 14), behavior: instant ? "auto" : "smooth" }});
+      if (currentSpeaker) applyHighlight(currentSpeaker, false);
     }}
 
     function updateMatchCounter() {{
@@ -579,7 +762,7 @@ html = f"""<!DOCTYPE html>
         matchCountEl.textContent = "";
         return;
       }}
-      const headerH = document.querySelector("header").offsetHeight;
+      const headerH = headerEl.offsetHeight;
       const refY = window.scrollY + headerH + 36;
       let idx = 0;
       for (let i = 0; i < matchList.length; i++) {{
@@ -590,16 +773,16 @@ html = f"""<!DOCTYPE html>
     }}
 
     function applyHighlight(chosen, shouldScroll) {{
+      currentSpeaker = chosen;
       try {{ localStorage.setItem("pyazat_speaker", chosen); }} catch (e) {{}}
-      const PATIENTS = ["မယရ", "Rapper", "Gay", "Girl 1", "Girl 2", "TT", "အမေ", "Miss", "ဘိုးတော်", "ဘိုးတော်မယား", "SRK", "ဇမသ"];
+      const colors = currentData.speakerColors || {{}};
+      roleBtnLabel.textContent = chosen || "All Roles";
+      roleDot.style.background = chosen ? (colors[chosen] || "#90caf9") : "var(--muted)";
+
       document.querySelectorAll(".line").forEach(el => {{
-        el.classList.remove("highlighted", "dimmed", "cue-before");
+        el.classList.remove("highlighted", "dimmed", "cue-before", "revealed");
         if (!chosen) return;
-        const parts = el.dataset.speaker.split("+").map(s => s.trim());
-        const isMatch = parts.includes(chosen) ||
-          ((chosen === "မယား ၁" || chosen === "မယား ၂") && el.dataset.speaker === "မယား ၁ + ၂") ||
-          (PATIENTS.includes(chosen) && parts.includes("လူနာများ"));
-        if (isMatch) {{
+        if (lineMatchesSpeaker(el.dataset.speaker, chosen)) {{
           el.classList.add("highlighted");
         }} else {{
           el.classList.add("dimmed");
@@ -613,50 +796,34 @@ html = f"""<!DOCTYPE html>
           (chosen === "Dr" && (txt.includes("Dr.") || txt.includes("နားကြပ်") || txt.includes("မိုးကြိုး") || (txt.includes("ဒေါက်") && !txt.includes("ဒေါက်... ဒေါက်... ဒေါက်")))) ||
           (chosen === "Real Dr" && txt.includes("ဒေါက်... ဒေါက်... ဒေါက်")) ||
           ((chosen === "Rapper" || chosen === "Nurse 1" || chosen === "Sexy Nurse 2") && txt.includes("မိုးကြိုး")) ||
-          (chosen === "SRK" && (txt.includes("တက်တူး") || txt.includes("ကမယ်"))) ||
-          ((chosen === "မယား ၁" || chosen === "မယား ၂") && txt.includes("လင်ဒရူး"));
-        if (isCueMatch) {{
-          el.classList.add("highlighted");
-        }} else {{
-          el.classList.add("dimmed");
-        }}
+          (chosen === "SRK" && (txt.includes("တက်တူး") || txt.includes("ကမယ်")));
+        el.classList.add(isCueMatch ? "highlighted" : "dimmed");
       }});
-      // Keep 1 dialogue line right before each highlighted line at full opacity (skipping stage cues)
       document.querySelectorAll(".line.highlighted").forEach(el => {{
         let prev = el.previousElementSibling;
-        while (prev && !prev.classList.contains("line")) {{
-          prev = prev.previousElementSibling;
-        }}
+        while (prev && !prev.classList.contains("line")) prev = prev.previousElementSibling;
         if (prev && prev.classList.contains("line") && !prev.classList.contains("highlighted")) {{
           prev.classList.add("cue-before");
         }}
       }});
       matchList = Array.from(document.querySelectorAll(".line.highlighted, .cue.highlighted"));
       floatNav.classList.toggle("visible", !!chosen && matchList.length > 0);
-      if (shouldScroll && matchList.length) {{
-        scrollToEl(matchList[0], true);
-      }}
+      if (shouldScroll && matchList.length) scrollToEl(matchList[0], true);
       updateMatchCounter();
     }}
 
     document.getElementById("nextMatch").addEventListener("click", () => {{
       if (!matchList.length) return;
-      const headerH = document.querySelector("header").offsetHeight;
-      const curTop = window.scrollY + headerH + 24;
-      const next = matchList.find(el => getAbsTop(el) > curTop) || matchList[0];
-      scrollToEl(next, true);
+      const curTop = window.scrollY + headerEl.offsetHeight + 24;
+      scrollToEl(matchList.find(el => getAbsTop(el) > curTop) || matchList[0], true);
       setTimeout(updateMatchCounter, 30);
     }});
-
     document.getElementById("prevMatch").addEventListener("click", () => {{
       if (!matchList.length) return;
-      const headerH = document.querySelector("header").offsetHeight;
-      const curTop = window.scrollY + headerH + 8;
-      const prev = [...matchList].reverse().find(el => getAbsTop(el) < curTop) || matchList[matchList.length - 1];
-      scrollToEl(prev, true);
+      const curTop = window.scrollY + headerEl.offsetHeight + 8;
+      scrollToEl([...matchList].reverse().find(el => getAbsTop(el) < curTop) || matchList[matchList.length - 1], true);
       setTimeout(updateMatchCounter, 30);
     }});
-
     document.getElementById("toggleMyLines").addEventListener("click", (e) => {{
       const on = document.body.classList.toggle("my-lines-only");
       e.target.classList.toggle("active", on);
@@ -664,45 +831,36 @@ html = f"""<!DOCTYPE html>
       try {{ localStorage.setItem("pyazat_my_lines", on ? "1" : "0"); }} catch (e) {{}}
       updateMatchCounter();
     }});
-
-    speakerSelect.addEventListener("change", (e) => {{
-      applyHighlight(speakerSelect.value, e.isTrusted);
+    document.getElementById("togglePractice").addEventListener("click", (e) => {{
+      const on = document.body.classList.toggle("practice-mode");
+      e.target.classList.toggle("active", on);
+      e.target.setAttribute("aria-pressed", String(on));
+      if (!on) document.querySelectorAll(".revealed").forEach(el => el.classList.remove("revealed"));
     }});
-
     document.getElementById("toggleMore").addEventListener("click", (e) => {{
       const open = document.getElementById("extraControls").classList.toggle("open");
       e.target.classList.toggle("active", open);
       e.target.setAttribute("aria-pressed", String(open));
     }});
 
-    let wakeLock = null;
-    let wakeEnabled = false;
+    let wakeLock = null, wakeEnabled = false;
     async function acquireWakeLock() {{
       if (!("wakeLock" in navigator)) return;
       try {{ wakeLock = await navigator.wakeLock.request("screen"); }} catch (e) {{}}
     }}
     document.getElementById("toggleWake").addEventListener("click", async (e) => {{
-      if (!("wakeLock" in navigator)) {{
-        e.target.textContent = "Awake: N/A";
-        return;
-      }}
+      if (!("wakeLock" in navigator)) {{ e.target.textContent = "Awake: N/A"; return; }}
       wakeEnabled = !wakeEnabled;
       if (wakeEnabled) {{
         await acquireWakeLock();
-        e.target.textContent = "Awake: On";
-        e.target.classList.add("active");
-        e.target.setAttribute("aria-pressed", "true");
+        e.target.textContent = "Awake: On"; e.target.classList.add("active"); e.target.setAttribute("aria-pressed", "true");
       }} else {{
         try {{ if (wakeLock) await wakeLock.release(); }} catch (e) {{}}
         wakeLock = null;
-        e.target.textContent = "Awake: Off";
-        e.target.classList.remove("active");
-        e.target.setAttribute("aria-pressed", "false");
+        e.target.textContent = "Awake: Off"; e.target.classList.remove("active"); e.target.setAttribute("aria-pressed", "false");
       }}
     }});
-    document.addEventListener("visibilitychange", () => {{
-      if (document.visibilityState === "visible" && wakeEnabled) acquireWakeLock();
-    }});
+    document.addEventListener("visibilitychange", () => {{ if (document.visibilityState === "visible" && wakeEnabled) acquireWakeLock(); }});
 
     document.getElementById("toggleCues").addEventListener("click", (e) => {{
       const hidden = document.body.classList.toggle("hide-cues");
@@ -743,47 +901,26 @@ html = f"""<!DOCTYPE html>
       try {{ localStorage.setItem("pyazat_theme", isLight ? "light" : "oled"); }} catch (e) {{}}
     }});
 
-    // Save scroll position by scene + item index instead of pixels
     let scrollTimer = null;
     window.addEventListener("scroll", () => {{
-      lastUserScroll = Date.now();
       clearTimeout(scrollTimer);
       scrollTimer = setTimeout(() => {{
         updateMatchCounter();
-        const headerH = document.querySelector("header").offsetHeight;
-        const items = document.querySelectorAll("#scriptRoot [data-idx]");
-        for (const el of items) {{
+        const headerH = headerEl.offsetHeight;
+        for (const el of document.querySelectorAll("#scriptRoot [data-idx]")) {{
           if (el.getBoundingClientRect().top >= headerH) {{
-            try {{
-              localStorage.setItem("pyazat_pos", JSON.stringify({{ scene: el.dataset.scene, idx: el.dataset.idx }}));
-            }} catch (e) {{}}
+            try {{ localStorage.setItem("pyazat_pos", JSON.stringify({{ scene: el.dataset.scene, idx: el.dataset.idx }})); }} catch (e) {{}}
             break;
           }}
         }}
       }}, 200);
     }}, {{ passive: true }});
 
-    // Initial render: prefer cached live parse ONLY if it matches this deployed BUILD_ID
-    let initialData = FALLBACK_DATA;
-    let statusText = "· ⚪ Latest copy";
-    try {{
-      const cached = localStorage.getItem("pyazat_cached_script");
-      const cachedBuild = localStorage.getItem("pyazat_cached_build");
-      const cachedTime = localStorage.getItem("pyazat_cached_time");
-      if (cached && cachedBuild === BUILD_ID) {{
-        initialData = JSON.parse(cached);
-        statusText = "· 📦 Cached (" + (cachedTime || "recent") + ")";
-      }} else if (cached && cachedBuild !== BUILD_ID) {{
-        localStorage.removeItem("pyazat_cached_script");
-        localStorage.removeItem("pyazat_cached_build");
-        localStorage.removeItem("pyazat_cached_time");
-      }}
-    }} catch (e) {{}}
+    // Render immediately from baked script data
+    renderScript(FALLBACK_DATA);
+    syncStatus.textContent = "Updated " + (FALLBACK_DATA.updatedAt || "");
 
-    renderScript(initialData);
-    syncStatus.textContent = statusText;
-
-    // Restore saved settings on load
+    // Restore settings
     try {{
       if (localStorage.getItem("pyazat_theme") === "light") {{
         document.body.classList.add("light");
@@ -794,28 +931,20 @@ html = f"""<!DOCTYPE html>
       if (localStorage.getItem("pyazat_hide_cues") === "1") {{
         document.body.classList.add("hide-cues");
         const tc = document.getElementById("toggleCues");
-        tc.classList.add("active");
-        tc.textContent = "Show Cues";
-        tc.setAttribute("aria-pressed", "true");
+        tc.classList.add("active"); tc.textContent = "Show Cues"; tc.setAttribute("aria-pressed", "true");
       }}
       if (localStorage.getItem("pyazat_my_lines") === "1") {{
         document.body.classList.add("my-lines-only");
         const tm = document.getElementById("toggleMyLines");
-        tm.classList.add("active");
-        tm.setAttribute("aria-pressed", "true");
+        tm.classList.add("active"); tm.setAttribute("aria-pressed", "true");
       }}
       if (localStorage.getItem("pyazat_lock_copy") === "1") {{
         lockCopy = true;
         const tl = document.getElementById("toggleLock");
-        tl.classList.add("active");
-        tl.textContent = "Lock Copy: On";
-        tl.setAttribute("aria-pressed", "true");
+        tl.classList.add("active"); tl.textContent = "Lock Copy: On"; tl.setAttribute("aria-pressed", "true");
       }}
       const savedSpeaker = localStorage.getItem("pyazat_speaker");
-      if (savedSpeaker) {{
-        speakerSelect.value = savedSpeaker;
-        applyHighlight(savedSpeaker, false);
-      }}
+      if (savedSpeaker) applyHighlight(savedSpeaker, false);
       const savedPos = localStorage.getItem("pyazat_pos");
       if (savedPos) {{
         const pos = JSON.parse(savedPos);
@@ -824,51 +953,30 @@ html = f"""<!DOCTYPE html>
       }}
     }} catch (e) {{}}
 
-    function syncLive(manual) {{
+    function syncScript(manual) {{
       if (lockCopy && !manual) return;
-      if (manual) syncStatus.textContent = "· 🔄 Syncing...";
-      fetch(DOC_TXT_URL + "&t=" + Date.now(), {{ cache: "no-store" }})
-        .then(r => r.ok ? r.text() : Promise.reject(r.status))
-        .then(txt => {{
-          if (lockCopy && !manual) return;
-          const parsed = parseGoogleDocTxt(txt);
-          if (!parsed) {{
-            if (manual) syncStatus.textContent = "· ⚠️ Doc format error";
-            return;
-          }}
-          const json = JSON.stringify(parsed);
-          const apply = () => {{
-            if (lockCopy && !manual) return;
-            if (json !== renderedJSON) renderScript(parsed);
-            const nowStr = new Date().toLocaleTimeString([], {{ hour: "2-digit", minute: "2-digit" }});
-            syncStatus.textContent = "· 🟢 Live synced (" + nowStr + ")";
-            try {{
-              localStorage.setItem("pyazat_cached_script", json);
-              localStorage.setItem("pyazat_cached_build", BUILD_ID);
-              localStorage.setItem("pyazat_cached_time", nowStr);
-            }} catch (e) {{}}
-          }};
-          const whenIdle = () => {{
-            const a = document.activeElement;
-            if (!manual && (a === sceneSelect || a === speakerSelect || Date.now() - lastUserScroll < 900)) {{
-              setTimeout(whenIdle, 400);
-            }} else {{
-              apply();
-            }}
-          }};
-          whenIdle();
+      if (manual) syncStatus.textContent = "Syncing...";
+      fetch(SCRIPT_JSON_URL + "?t=" + Date.now(), {{ cache: "no-store" }})
+        .then(r => r.ok ? r.json() : Promise.reject(r.status))
+        .then(data => {{
+          if (!data || !Array.isArray(data.scenes)) return;
+          if (data.buildId !== renderedBuildId) renderScript(data);
+          syncStatus.textContent = "🟢 Updated " + (data.updatedAt || "");
         }})
         .catch(() => {{
-          syncStatus.textContent = "· ⚠️ Offline / sync failed (using saved copy)";
+          syncStatus.textContent = "⚪ Offline copy · Updated " + (currentData.updatedAt || "");
         }});
     }}
+    document.getElementById("syncNow").addEventListener("click", () => syncScript(true));
+    if (!lockCopy) syncScript(false);
 
-    document.getElementById("syncNow").addEventListener("click", () => syncLive(true));
-    if (!lockCopy) syncLive(false);
+    if ("serviceWorker" in navigator) {{
+      navigator.serviceWorker.register("./sw.js").catch(() => {{}});
+    }}
   </script>
 </body>
 </html>
 """
 
 HTML_PATH.write_text(html, encoding="utf-8")
-print(f"Built {HTML_PATH} with {len(scenes)} scenes and {len(all_speakers)} speakers.")
+print(f"Built {HTML_PATH} and {JSON_PATH} with {len(scenes)} scenes and {len(all_speakers)} speakers (buildId={build_id}).")
