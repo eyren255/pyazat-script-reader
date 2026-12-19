@@ -247,6 +247,38 @@ html = f"""<!DOCTYPE html>
       font-size: 12px;
       color: var(--muted);
     }}
+    .update-banner {{
+      display: none;
+      max-width: 720px;
+      margin: 0 auto 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: #1a73e8;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }}
+    .update-banner.show {{
+      display: flex;
+    }}
+    .update-banner button {{
+      min-height: 32px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 8px;
+      border: none;
+      background: #fff;
+      color: #1a73e8;
+    }}
+    .update-banner .dismiss {{
+      background: transparent;
+      color: #fff;
+      padding: 4px 6px;
+    }}
     main {{
       max-width: 720px;
       margin: 0 auto;
@@ -507,6 +539,13 @@ html = f"""<!DOCTYPE html>
 
   <div class="page-title">🎭 ဒေါက်တာရမ်းကုနဲ့ သူ၏တနေ့တာ</div>
   <div class="page-sub" id="syncStatus"></div>
+  <div id="updateBanner" class="update-banner" role="status" aria-live="polite">
+    <span>✨ Script updated in Google Doc</span>
+    <span style="display:inline-flex;gap:4px;align-items:center;">
+      <button id="applyUpdateBtn" type="button">Update Now</button>
+      <button id="dismissUpdateBtn" class="dismiss" type="button" aria-label="Dismiss">✕</button>
+    </span>
+  </div>
   <main id="scriptRoot"></main>
 
   <div id="floatNav" class="float-nav" role="navigation" aria-label="My line navigation">
@@ -1002,7 +1041,24 @@ html = f"""<!DOCTYPE html>
       return scenes.length >= 3 ? {{ scenes, speakers, speakerColors: colors }} : null;
     }}
 
-    function syncScript(manual) {{
+    const updateBanner = document.getElementById("updateBanner");
+    let pendingData = null;
+
+    document.getElementById("applyUpdateBtn").addEventListener("click", () => {{
+      if (pendingData) {{
+        const y = window.scrollY;
+        renderScript(pendingData);
+        window.scrollTo({{ top: y, behavior: "auto" }});
+        syncStatus.textContent = "🟢 Updated (" + (pendingData.updatedAt || "now") + ")";
+        pendingData = null;
+      }}
+      updateBanner.classList.remove("show");
+    }});
+    document.getElementById("dismissUpdateBtn").addEventListener("click", () => {{
+      updateBanner.classList.remove("show");
+    }});
+
+    function syncScript(manual, background) {{
       if (lockCopy && !manual) return;
       if (manual) syncStatus.textContent = "Syncing...";
       fetch(DOC_HTML_URL + "&t=" + Date.now(), {{ cache: "no-store" }})
@@ -1015,10 +1071,18 @@ html = f"""<!DOCTYPE html>
           const nowStr = new Date().toLocaleTimeString([], {{ hour: "2-digit", minute: "2-digit" }});
           parsed.buildId = "live-" + Date.now();
           parsed.updatedAt = "Live · " + nowStr;
-          if (newKey !== oldKey) renderScript(parsed);
+          if (newKey !== oldKey) {{
+            if (background) {{
+              pendingData = parsed;
+              updateBanner.classList.add("show");
+              return;
+            }}
+            renderScript(parsed);
+          }}
           syncStatus.textContent = "🟢 Live synced (" + nowStr + ")";
         }})
         .catch(() => {{
+          if (background) return;
           fetch(SCRIPT_JSON_URL + "?t=" + Date.now(), {{ cache: "no-store" }})
             .then(r => r.ok ? r.json() : Promise.reject(r.status))
             .then(data => {{
@@ -1031,8 +1095,11 @@ html = f"""<!DOCTYPE html>
             }});
         }});
     }}
-    document.getElementById("syncNow").addEventListener("click", () => syncScript(true));
-    if (!lockCopy) syncScript(false);
+    document.getElementById("syncNow").addEventListener("click", () => syncScript(true, false));
+    if (!lockCopy) syncScript(false, false);
+    setInterval(() => {{
+      if (!lockCopy && document.visibilityState === "visible") syncScript(false, true);
+    }}, 60000);
 
     if ("serviceWorker" in navigator) {{
       navigator.serviceWorker.register("./sw.js").catch(() => {{}});
