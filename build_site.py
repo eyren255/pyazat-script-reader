@@ -532,6 +532,7 @@ html = f"""<!DOCTYPE html>
   <footer style="position:fixed;bottom:0;left:0;right:0;text-align:center;color:var(--muted);font-size:11px;padding:4px 10px;background:var(--bg);border-top:1px solid var(--border);z-index:90;">Made By Shin Myat Tun with Love</footer>
 
   <script>
+    const DOC_HTML_URL = "https://docs.google.com/document/d/1DV61tLT2i-loFbooJxna9g7FcB9g991cFarrGblD16Q/export?format=html";
     const SCRIPT_JSON_URL = "./script.json";
     const FALLBACK_DATA = {data_json};
     const PATIENTS = ["မယရ", "Rapper", "Gay", "Girl 1", "Girl 2", "TT", "အမေ", "Miss", "ဘိုးတော်", "ဘိုးတော်မယား", "SRK", "ဇမသ"];
@@ -960,18 +961,74 @@ html = f"""<!DOCTYPE html>
       }}
     }} catch (e) {{}}
 
+    function parseGoogleDocHtml(html) {{
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const colors = currentData.speakerColors || {{}};
+      const scenes = [];
+      const speakers = [];
+      let cur = null;
+
+      doc.querySelectorAll("h2, p").forEach(el => {{
+        if (el.closest("table")) return;
+        const s = el.textContent.replace(/\\s+/g, " ").trim();
+        if (!s) return;
+        if (el.tagName === "H2") {{
+          if (s.includes("ဇာတ်ကောင်")) return;
+          cur = {{ id: "scene-" + scenes.length, title: s, items: [] }};
+          scenes.push(cur);
+          return;
+        }}
+        if (!cur) return;
+        if (s.startsWith("Pacing Key:") || s.startsWith("ပြီးပါပြီ")) {{
+          cur.items.push({{ type: "note", text: s }});
+          return;
+        }}
+        if ((s.startsWith("[") && s.endsWith("]")) || (s.startsWith("(") && s.endsWith(")"))) {{
+          cur.items.push({{ type: "cue", text: s }});
+          return;
+        }}
+        const m = s.match(/^([^:\\n]+?):\\s*(.*)$/);
+        if (m && m[1].trim().length <= 32) {{
+          const sp = m[1].trim();
+          const body = m[2].trim();
+          if (!speakers.includes(sp) && sp !== "Pacing Key" && sp !== "လူနာများ" && !sp.includes("+") && !cur.title.startsWith("Draft")) speakers.push(sp);
+          cur.items.push({{ type: "line", speaker: sp, color: colors[sp] || "#90caf9", text: body }});
+        }} else {{
+          const prevLine = [...cur.items].reverse().find(it => it.type === "line");
+          if (prevLine) cur.items.push({{ type: "line", speaker: prevLine.speaker, color: prevLine.color, text: s }});
+          else cur.items.push({{ type: "cue", text: s }});
+        }}
+      }});
+      return scenes.length >= 3 ? {{ scenes, speakers, speakerColors: colors }} : null;
+    }}
+
     function syncScript(manual) {{
       if (lockCopy && !manual) return;
       if (manual) syncStatus.textContent = "Syncing...";
-      fetch(SCRIPT_JSON_URL + "?t=" + Date.now(), {{ cache: "no-store" }})
-        .then(r => r.ok ? r.json() : Promise.reject(r.status))
-        .then(data => {{
-          if (!data || !Array.isArray(data.scenes)) return;
-          if (data.buildId !== renderedBuildId) renderScript(data);
-          syncStatus.textContent = "🟢 Updated " + (data.updatedAt || "");
+      fetch(DOC_HTML_URL + "&t=" + Date.now(), {{ cache: "no-store" }})
+        .then(r => r.ok ? r.text() : Promise.reject(r.status))
+        .then(html => {{
+          const parsed = parseGoogleDocHtml(html);
+          if (!parsed) return Promise.reject("parse");
+          const oldKey = JSON.stringify(currentData.scenes);
+          const newKey = JSON.stringify(parsed.scenes);
+          const nowStr = new Date().toLocaleTimeString([], {{ hour: "2-digit", minute: "2-digit" }});
+          parsed.buildId = "live-" + Date.now();
+          parsed.updatedAt = "Live · " + nowStr;
+          if (newKey !== oldKey) renderScript(parsed);
+          syncStatus.textContent = "🟢 Live synced (" + nowStr + ")";
         }})
         .catch(() => {{
-          syncStatus.textContent = "⚪ Offline copy · Updated " + (currentData.updatedAt || "");
+          fetch(SCRIPT_JSON_URL + "?t=" + Date.now(), {{ cache: "no-store" }})
+            .then(r => r.ok ? r.json() : Promise.reject(r.status))
+            .then(data => {{
+              if (!data || !Array.isArray(data.scenes)) return;
+              if (data.buildId !== renderedBuildId) renderScript(data);
+              syncStatus.textContent = "🟡 Saved copy · " + (data.updatedAt || "");
+            }})
+            .catch(() => {{
+              syncStatus.textContent = "⚪ Offline copy · " + (currentData.updatedAt || "");
+            }});
         }});
     }}
     document.getElementById("syncNow").addEventListener("click", () => syncScript(true));
