@@ -336,6 +336,10 @@ html = f"""<!DOCTYPE html>
       user-select: none;
       opacity: 0.7;
     }}
+    body.practice-mode .line.dimmed,
+    body.practice-mode .cue.dimmed {{
+      opacity: 0.92;
+    }}
     body.practice-mode .line.highlighted {{
       cursor: pointer;
     }}
