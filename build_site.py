@@ -127,9 +127,10 @@ html = f"""<!DOCTYPE html>
       --border: #232327;
       --text: #e8eaed;
       --muted: #9aa0a6;
-      --dim: 0.42;
+      --dim: 0.28;
       --font-size: 17px;
       --accent: #4da3ff;
+      --hl-color: #4da3ff;
     }}
     body.light {{
       --bg: #f8f9fa;
@@ -138,7 +139,7 @@ html = f"""<!DOCTYPE html>
       --border: #dadce0;
       --text: #202124;
       --muted: #5f6368;
-      --dim: 0.42;
+      --dim: 0.32;
       --accent: #1a73e8;
     }}
     * {{ box-sizing: border-box; }}
@@ -271,14 +272,21 @@ html = f"""<!DOCTYPE html>
       transition: opacity 0.12s ease, background 0.12s ease;
     }}
     .line.highlighted, .cue.highlighted {{
-      background: rgba(255, 255, 255, 0.06);
-      border-left-color: var(--accent);
+      background: color-mix(in srgb, var(--hl-color) 12%, transparent);
+      border-left-color: var(--hl-color);
     }}
     body.light .line.highlighted, body.light .cue.highlighted {{
-      background: rgba(26, 115, 232, 0.08);
+      background: color-mix(in srgb, var(--hl-color) 10%, transparent);
     }}
     .line.dimmed, .cue.dimmed {{
       opacity: var(--dim);
+    }}
+    body.my-lines-only .line.dimmed, body.my-lines-only .cue.dimmed {{
+      display: none;
+    }}
+    body.my-lines-only .line.cue-before {{
+      display: block;
+      opacity: 0.62;
     }}
     .speaker {{
       font-weight: 700;
@@ -773,8 +781,10 @@ html = f"""<!DOCTYPE html>
       currentSpeaker = chosen;
       try {{ localStorage.setItem("pyazat_speaker", chosen); }} catch (e) {{}}
       const colors = currentData.speakerColors || {{}};
+      const hlColor = chosen ? (colors[chosen] || "#4da3ff") : "#4da3ff";
+      document.documentElement.style.setProperty("--hl-color", hlColor);
       roleBtnLabel.textContent = chosen || "All Roles";
-      roleDot.style.background = chosen ? (colors[chosen] || "#90caf9") : "var(--muted)";
+      roleDot.style.background = chosen ? hlColor : "var(--muted)";
 
       document.querySelectorAll(".line").forEach(el => {{
         el.classList.remove("highlighted", "dimmed", "cue-before", "revealed");
