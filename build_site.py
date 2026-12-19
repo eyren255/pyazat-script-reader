@@ -425,12 +425,12 @@ html = f"""<!DOCTYPE html>
       const scenes = [];
       const speakers = [];
       let cur = null;
-      const sceneTitleRe = /^(အဖွင့်ခန်း|တုံကင်နံပါတ်|Surprise|ဇာတ်သိမ်းခန်း|Draft)/;
+      const sceneTitleRe = /^(အဖွင့်ခန်း|တုံကင်နံပါတ်|Surprise:|ဇာတ်သိမ်းခန်း|Draft)/;
 
       for (const raw of lines) {{
         const s = raw.trim();
         if (!s || s === "ဒေါက်တာရမ်းကုနဲ့ သူ၏တနေ့တာ" || s === "##") continue;
-        if (sceneTitleRe.test(s) && (!s.includes(":") || s.startsWith("Draft") || s.startsWith("Surprise"))) {{
+        if (sceneTitleRe.test(s) && (!s.includes(":") || s.startsWith("Draft") || s.startsWith("Surprise:"))) {{
           cur = {{ id: "scene-" + scenes.length, title: s, items: [] }};
           scenes.push(cur);
           continue;
