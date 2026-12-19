@@ -280,9 +280,6 @@ html = f"""<!DOCTYPE html>
     .line.dimmed, .cue.dimmed {{
       opacity: var(--dim);
     }}
-    .line.cue-before {{
-      opacity: 1;
-    }}
     .speaker {{
       font-weight: 700;
       margin-right: 6px;
