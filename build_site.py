@@ -249,27 +249,31 @@ html = f"""<!DOCTYPE html>
     }}
     .update-banner {{
       display: none;
-      max-width: 720px;
-      margin: 0 auto 10px;
-      padding: 8px 12px;
-      border-radius: 10px;
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 82px;
+      z-index: 98;
+      padding: 6px 8px 6px 14px;
+      border-radius: 999px;
       background: #1a73e8;
       color: #fff;
       font-size: 13px;
       font-weight: 600;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
+      white-space: nowrap;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
     }}
     .update-banner.show {{
       display: flex;
     }}
     .update-banner button {{
-      min-height: 32px;
+      min-height: 30px;
       padding: 4px 10px;
       font-size: 12px;
       font-weight: 700;
-      border-radius: 8px;
+      border-radius: 999px;
       border: none;
       background: #fff;
       color: #1a73e8;
@@ -540,9 +544,9 @@ html = f"""<!DOCTYPE html>
   <div class="page-title">🎭 ဒေါက်တာရမ်းကုနဲ့ သူ၏တနေ့တာ</div>
   <div class="page-sub" id="syncStatus"></div>
   <div id="updateBanner" class="update-banner" role="status" aria-live="polite">
-    <span>✨ Script updated in Google Doc</span>
-    <span style="display:inline-flex;gap:4px;align-items:center;">
-      <button id="applyUpdateBtn" type="button">Update Now</button>
+    <span>✨ Script updated</span>
+    <span style="display:inline-flex;gap:2px;align-items:center;">
+      <button id="applyUpdateBtn" type="button">Update</button>
       <button id="dismissUpdateBtn" class="dismiss" type="button" aria-label="Dismiss">✕</button>
     </span>
   </div>
