@@ -118,7 +118,12 @@ html = f"""<!DOCTYPE html>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&display=swap" rel="stylesheet" />
   <title>ဒေါက်တာရမ်းကုနဲ့ သူ၏တနေ့တာ — Rehearsal Reader</title>
   <style>
     :root {{
@@ -366,9 +371,6 @@ html = f"""<!DOCTYPE html>
     body.hide-cues .cue, body.hide-cues .inline-cue {{
       display: none;
     }}
-    body.my-lines-only .line.dimmed, body.my-lines-only .cue.dimmed {{
-      display: none;
-    }}
     .note {{
       color: var(--muted);
       font-size: 0.85em;
@@ -512,6 +514,29 @@ html = f"""<!DOCTYPE html>
       text-overflow: ellipsis;
       white-space: nowrap;
     }}
+    #revealAllBtn {{
+      display: none;
+    }}
+    body.practice-mode #revealAllBtn {{
+      display: inline-block;
+    }}
+    @media print {{
+      header, footer, .float-nav, .update-banner, .backdrop, .sheet, #syncStatus {{
+        display: none !important;
+      }}
+      body {{
+        padding-top: 0 !important;
+        background: #fff !important;
+        color: #000 !important;
+      }}
+      main {{
+        max-width: 100% !important;
+        padding: 0 !important;
+      }}
+      .line.dimmed, .cue.dimmed {{
+        opacity: 0.45 !important;
+      }}
+    }}
     @media (orientation: landscape) and (min-width: 700px) {{
       .top-row, .page-title, .page-sub, main {{
         max-width: 1040px;
@@ -560,6 +585,7 @@ html = f"""<!DOCTYPE html>
   <div id="floatNav" class="float-nav" role="navigation" aria-label="My line navigation">
     <button id="toggleMyLines" type="button" aria-pressed="false">My Lines</button>
     <button id="togglePractice" type="button" aria-pressed="false">Practice</button>
+    <button id="revealAllBtn" type="button">Reveal All</button>
     <button id="prevMatch" type="button" aria-label="Previous line">↑</button>
     <span id="matchCount" class="match-count"></span>
     <button id="nextMatch" type="button" aria-label="Next line">↓</button>
@@ -650,30 +676,38 @@ html = f"""<!DOCTYPE html>
       window.scrollTo({{ top: Math.max(0, getAbsTop(el) - headerH - 12), behavior: instant ? "auto" : "smooth" }});
     }}
 
+    let lastTrigger = null;
     function openSheet(which) {{
       closeSheets();
+      lastTrigger = which === "scene" ? sceneBtn : roleBtn;
+      document.body.style.overflow = "hidden";
       backdrop.classList.add("open");
       if (which === "scene") {{
         buildSceneSheet();
         sceneSheet.classList.add("open");
         sceneBtn.setAttribute("aria-expanded", "true");
+        const c = sceneSheet.querySelector("[data-close]"); if (c) c.focus();
       }} else {{
         buildRoleSheet();
         roleSheet.classList.add("open");
         roleBtn.setAttribute("aria-expanded", "true");
+        const c = roleSheet.querySelector("[data-close]"); if (c) c.focus();
       }}
     }}
     function closeSheets() {{
+      document.body.style.overflow = "";
       backdrop.classList.remove("open");
       sceneSheet.classList.remove("open");
       roleSheet.classList.remove("open");
       sceneBtn.setAttribute("aria-expanded", "false");
       roleBtn.setAttribute("aria-expanded", "false");
+      if (lastTrigger) {{ lastTrigger.focus(); lastTrigger = null; }}
     }}
     sceneBtn.addEventListener("click", () => openSheet("scene"));
     roleBtn.addEventListener("click", () => openSheet("role"));
     backdrop.addEventListener("click", closeSheets);
     document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", closeSheets));
+    document.addEventListener("keydown", (e) => {{ if (e.key === "Escape") closeSheets(); }});
 
     function buildSceneSheet() {{
       const frag = document.createDocumentFragment();
@@ -893,7 +927,15 @@ html = f"""<!DOCTYPE html>
       const on = document.body.classList.toggle("practice-mode");
       e.target.classList.toggle("active", on);
       e.target.setAttribute("aria-pressed", String(on));
+      const rb = document.getElementById("revealAllBtn");
+      if (rb) rb.textContent = "Reveal All";
       if (!on) document.querySelectorAll(".revealed").forEach(el => el.classList.remove("revealed"));
+    }});
+    document.getElementById("revealAllBtn").addEventListener("click", (e) => {{
+      const lines = Array.from(document.querySelectorAll(".line.highlighted"));
+      const anyHidden = lines.some(el => !el.classList.contains("revealed"));
+      lines.forEach(el => el.classList.toggle("revealed", anyHidden));
+      e.target.textContent = anyHidden ? "Hide All" : "Reveal All";
     }});
     document.getElementById("toggleMore").addEventListener("click", (e) => {{
       const open = document.getElementById("extraControls").classList.toggle("open");
@@ -1001,13 +1043,21 @@ html = f"""<!DOCTYPE html>
         const tl = document.getElementById("toggleLock");
         tl.classList.add("active"); tl.textContent = "Lock Copy: On"; tl.setAttribute("aria-pressed", "true");
       }}
-      const savedSpeaker = localStorage.getItem("pyazat_speaker");
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlRole = urlParams.get("role");
+      const urlScene = urlParams.get("scene");
+      const savedSpeaker = urlRole !== null ? urlRole : localStorage.getItem("pyazat_speaker");
       if (savedSpeaker) applyHighlight(savedSpeaker, false);
-      const savedPos = localStorage.getItem("pyazat_pos");
-      if (savedPos) {{
-        const pos = JSON.parse(savedPos);
-        const target = document.querySelector(`[data-scene="${{pos.scene}}"][data-idx="${{pos.idx}}"]`);
-        if (target) scrollToEl(target, true);
+      if (urlScene) {{
+        const targetScene = document.getElementById(urlScene);
+        if (targetScene) scrollToEl(targetScene, true);
+      }} else {{
+        const savedPos = localStorage.getItem("pyazat_pos");
+        if (savedPos) {{
+          const pos = JSON.parse(savedPos);
+          const target = document.querySelector(`[data-scene="${{pos.scene}}"][data-idx="${{pos.idx}}"]`);
+          if (target) scrollToEl(target, true);
+        }}
       }}
     }} catch (e) {{}}
 

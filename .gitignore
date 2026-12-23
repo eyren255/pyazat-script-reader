@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+latest.md
+check.js
+.DS_Store
