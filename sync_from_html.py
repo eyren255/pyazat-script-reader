@@ -2,7 +2,7 @@ import json
 import re
 import time
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -106,25 +106,30 @@ def main():
         print("NO_CHANGES")
         return
 
+    mmt = timezone(timedelta(hours=6, minutes=30))
     new_payload = {
         "buildId": str(int(time.time())),
-        "updatedAt": datetime.now().strftime("%d %b · %I:%M %p"),
+        "updatedAt": datetime.now(mmt).strftime("%d %b · %I:%M %p"),
         "scenes": scenes,
         "speakers": speakers,
         "speakerColors": speaker_colors,
     }
     SCRIPT_JSON.write_text(json.dumps(new_payload, ensure_ascii=False), encoding="utf-8")
 
-    # Update baked FALLBACK_DATA in index.html in place
+    # Update baked FALLBACK_DATA in index.html in place (marker-bounded so `;` in dialogue is safe)
     html = HTML_PATH.read_text(encoding="utf-8")
+    replacement = f"// __FALLBACK_DATA_START__\n    const FALLBACK_DATA = {json.dumps(new_payload, ensure_ascii=False)};\n    // __FALLBACK_DATA_END__"
     new_html, n = re.subn(
-        r"const FALLBACK_DATA = .*?;",
-        f"const FALLBACK_DATA = {json.dumps(new_payload, ensure_ascii=False)};",
+        r"// __FALLBACK_DATA_START__.*?// __FALLBACK_DATA_END__",
+        lambda _: replacement,
         html,
         count=1,
+        flags=re.DOTALL,
     )
     if n == 1:
         HTML_PATH.write_text(new_html, encoding="utf-8")
+    else:
+        raise RuntimeError("Missing FALLBACK_DATA markers in index.html")
     print(f"SYNCED {len(scenes)} scenes, {len(speakers)} speakers")
 
 

@@ -1,10 +1,10 @@
 import json
 import re
 import time
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-ROOT = Path(r"C:\Users\Eyren\.gemini\antigravity\scratch\pyazat-script-reader")
+ROOT = Path(__file__).resolve().parent
 MD_PATH = ROOT / "latest.md"
 HTML_PATH = ROOT / "index.html"
 JSON_PATH = ROOT / "script.json"
@@ -99,7 +99,8 @@ for line in raw.splitlines():
             current_scene["items"].append({"type": "cue", "text": s.replace("*", "")})
 
 build_id = str(int(time.time()))
-updated_at = datetime.now().strftime("%d %b · %I:%M %p")
+mmt = timezone(timedelta(hours=6, minutes=30))
+updated_at = datetime.now(mmt).strftime("%d %b · %I:%M %p")
 
 script_payload = {
     "buildId": build_id,
@@ -581,7 +582,9 @@ html = f"""<!DOCTYPE html>
   <script>
     const DOC_HTML_URL = "https://docs.google.com/document/d/1DV61tLT2i-loFbooJxna9g7FcB9g991cFarrGblD16Q/export?format=html";
     const SCRIPT_JSON_URL = "./script.json";
+    // __FALLBACK_DATA_START__
     const FALLBACK_DATA = {data_json};
+    // __FALLBACK_DATA_END__
     const PATIENTS = ["မယရ", "Rapper", "Gay", "Girl 1", "Girl 2", "TT", "အမေ", "Miss", "ဘိုးတော်", "ဘိုးတော်မယား", "SRK", "ဇမသ"];
 
     const root = document.getElementById("scriptRoot");

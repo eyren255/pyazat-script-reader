@@ -1,4 +1,4 @@
-const CACHE = "pyazat-v1";
+const CACHE = "pyazat-v2";
 const ASSETS = ["./", "./index.html", "./script.json", "./manifest.json"];
 
 self.addEventListener("install", (e) => {
@@ -13,15 +13,18 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
+  const url = new URL(e.request.url);
+  if (url.origin !== self.location.origin) return;
+  const cacheKey = url.origin + url.pathname;
   e.respondWith(
     fetch(e.request)
       .then((res) => {
         if (res && res.status === 200) {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copy));
+          caches.open(CACHE).then((c) => c.put(cacheKey, copy));
         }
         return res;
       })
-      .catch(() => caches.match(e.request).then((m) => m || caches.match("./index.html")))
+      .catch(() => caches.match(cacheKey).then((m) => m || caches.match("./index.html")))
   );
 });
