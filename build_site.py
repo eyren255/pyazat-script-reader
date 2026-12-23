@@ -307,18 +307,166 @@ html = f"""<!DOCTYPE html>
       margin: 0 0 12px;
     }}
     .line {{
-      padding: 9px 12px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
       margin: 8px 0;
-      border-radius: 10px;
-      border-left: 3px solid transparent;
-      transition: opacity 0.12s ease, background 0.12s ease;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      transition: opacity 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }}
-    .line.highlighted, .cue.highlighted {{
-      background: color-mix(in srgb, var(--hl-color) 12%, transparent);
-      border-left-color: var(--hl-color);
+    .line-num {{
+      display: none;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      opacity: 0.65;
+      font-variant-numeric: tabular-nums;
+      min-width: 20px;
+      flex-shrink: 0;
     }}
-    body.light .line.highlighted, body.light .cue.highlighted {{
-      background: color-mix(in srgb, var(--hl-color) 10%, transparent);
+    .line-content {{
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px;
+    }}
+    .speaker-pill {{
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }}
+    .speaker-dot {{
+      display: none;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+      flex-shrink: 0;
+    }}
+    .speaker-colon {{
+      color: var(--muted);
+      margin-right: 2px;
+      font-weight: 600;
+    }}
+    .line-body {{
+      display: inline;
+      line-height: 1.7;
+    }}
+    .line-meta {{
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+      flex-shrink: 0;
+    }}
+    .my-line-badge {{
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: color-mix(in srgb, var(--hl-color) 85%, #ffffff);
+      background: color-mix(in srgb, var(--hl-color) 15%, rgba(255, 255, 255, 0.03));
+      border: 1px solid color-mix(in srgb, var(--hl-color) 38%, transparent);
+      box-shadow: 0 0 14px color-mix(in srgb, var(--hl-color) 22%, transparent);
+      white-space: nowrap;
+    }}
+    .wave-icon {{
+      width: 18px;
+      height: 18px;
+      color: var(--muted);
+      opacity: 0.6;
+      flex-shrink: 0;
+    }}
+    .line.highlighted {{
+      padding: 13px 16px;
+      margin: 12px 0;
+      background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--hl-color) 11%, #131318) 0%,
+        color-mix(in srgb, var(--hl-color) 4%, #0b0b0f) 100%
+      );
+      border: 1px solid color-mix(in srgb, var(--hl-color) 28%, rgba(255, 255, 255, 0.08));
+      box-shadow:
+        0 6px 24px rgba(0, 0, 0, 0.45),
+        0 0 24px color-mix(in srgb, var(--hl-color) 8%, transparent),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }}
+    .line.highlighted .line-num {{
+      display: inline-block;
+    }}
+    .line.highlighted .speaker-pill {{
+      padding: 3px 11px 3px 9px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--hl-color) 16%, rgba(255, 255, 255, 0.02));
+      border: 1px solid color-mix(in srgb, var(--hl-color) 36%, transparent);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      font-size: 0.92em;
+    }}
+    .line.highlighted .speaker-dot {{
+      display: inline-block;
+    }}
+    .line.highlighted .line-body {{
+      color: #ffffff;
+    }}
+    .line.highlighted .line-meta {{
+      display: inline-flex;
+    }}
+    .cue.highlighted {{
+      background: color-mix(in srgb, var(--hl-color) 14%, var(--surface));
+      border-color: color-mix(in srgb, var(--hl-color) 42%, transparent);
+      color: var(--text);
+    }}
+    body.light .line.highlighted {{
+      background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--hl-color) 9%, #ffffff) 0%,
+        color-mix(in srgb, var(--hl-color) 3%, #f8f9fb) 100%
+      );
+      border-color: color-mix(in srgb, var(--hl-color) 32%, #dadce0);
+      box-shadow:
+        0 4px 14px rgba(0, 0, 0, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }}
+    body.light .line.highlighted .line-body {{
+      color: #111318;
+    }}
+    body.light .my-line-badge {{
+      color: color-mix(in srgb, var(--hl-color) 80%, #000000);
+      background: color-mix(in srgb, var(--hl-color) 12%, #ffffff);
+      box-shadow: none;
+    }}
+    @media (max-width: 560px) {{
+      .line.highlighted {{
+        flex-wrap: wrap;
+        align-items: flex-start;
+        row-gap: 8px;
+        padding: 12px 13px;
+      }}
+      .line.highlighted .line-content {{
+        order: 2;
+        flex-basis: 100%;
+      }}
+      .line.highlighted .line-num {{
+        order: 1;
+        align-self: center;
+      }}
+      .line.highlighted .line-meta {{
+        order: 1;
+        margin-left: auto;
+      }}
     }}
     .line.dimmed, .cue.dimmed {{
       opacity: var(--dim);
@@ -327,15 +475,8 @@ html = f"""<!DOCTYPE html>
       display: none;
     }}
     body.my-lines-only .line.cue-before {{
-      display: block;
+      display: flex;
       opacity: 0.62;
-    }}
-    .speaker {{
-      font-weight: 700;
-      margin-right: 6px;
-    }}
-    .line-body {{
-      display: inline;
     }}
     body.practice-mode .line.highlighted:not(.revealed) .line-body {{
       filter: blur(8px);
@@ -825,9 +966,10 @@ html = f"""<!DOCTYPE html>
             div.className = "cue";
             div.textContent = item.text;
           }} else {{
+            const lineNumber = String(idx + 1).padStart(2, "0");
             div.className = "line";
             div.dataset.speaker = item.speaker;
-            div.innerHTML = `<span class="speaker" style="color:${{item.color}}">${{escapeHtml(item.speaker)}}:</span><span class="line-body">${{formatInlineCues(item.text)}}</span>`;
+            div.innerHTML = `<span class="line-num" aria-hidden="true">${{lineNumber}}</span><div class="line-content"><span class="speaker-pill" style="color:${{item.color}}"><span class="speaker-dot" aria-hidden="true"></span><span>${{escapeHtml(item.speaker)}}</span></span><span class="speaker-colon" aria-hidden="true">:</span><span class="line-body">${{formatInlineCues(item.text)}}</span></div><div class="line-meta" aria-hidden="true"><span class="my-line-badge">★ MY LINE</span><svg class="wave-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="10" x2="4" y2="14"></line><line x1="8" y1="7" x2="8" y2="17"></line><line x1="12" y1="4" x2="12" y2="20"></line><line x1="16" y1="7" x2="16" y2="17"></line><line x1="20" y1="10" x2="20" y2="14"></line></svg></div>`;
             div.addEventListener("click", () => {{
               if (document.body.classList.contains("practice-mode") && div.classList.contains("highlighted")) {{
                 div.classList.toggle("revealed");
