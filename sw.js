@@ -1,5 +1,5 @@
-const CACHE = "pyazat-v2";
-const ASSETS = ["./", "./index.html", "./script.json", "./manifest.json"];
+const CACHE = "pyazat-v3";
+const ASSETS = ["./", "./index.html", "./script.json", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
